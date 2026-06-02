@@ -1,0 +1,1098 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ui version="4.0">
+ <class>MainWindow</class>
+ <widget class="QMainWindow" name="MainWindow">
+  <property name="geometry">
+   <rect>
+    <x>0</x>
+    <y>0</y>
+    <width>1300</width>
+    <height>820</height>
+   </rect>
+  </property>
+  <property name="minimumSize">
+   <size>
+    <width>900</width>
+    <height>600</height>
+   </size>
+  </property>
+  <property name="windowTitle">
+   <string>URM Simulator — Teoria da Computacao — UAN 2026</string>
+  </property>
+  <property name="styleSheet">
+   <string>QMainWindow, QWidget { background-color: #1e1e1e; color: #e0e0e0; }
+ QLabel { background-color: transparent; color: #e0e0e0; }
+ QGroupBox { color: #e0e0e0; border: 1px solid #3e3e3e; border-radius: 4px; padding-top: 10px; }
+ QGroupBox::title { subcontrol-origin: margin; left: 10px; padding: 0 3px 0 3px; }
+ QPushButton { background-color: #007acc; color: white; border: none; border-radius: 4px; padding: 5px; font-weight: bold; }
+ QPushButton:hover { background-color: #0098ff; }
+ QPushButton:pressed { background-color: #005a9e; }
+ QPushButton:disabled { background-color: #3e3e3e; color: #666666; }
+ QSpinBox, QPlainTextEdit, QTextEdit, QComboBox { background-color: #252526; color: #e0e0e0; border: 1px solid #3e3e3e; border-radius: 3px; padding: 3px; }
+ QTableWidget { background-color: #252526; color: #e0e0e0; gridline-color: #3e3e3e; }
+ QHeaderView::section { background-color: #2d2d30; color: #e0e0e0; padding: 4px; border: none; }
+ QFrame { background-color: #252526; border: 1px solid #3e3e3e; }</string>
+  </property>
+  <widget class="QWidget" name="centralwidget">
+   <layout class="QVBoxLayout" name="root_layout">
+    <property name="spacing">
+     <number>0</number>
+    </property>
+    <property name="contentsMargins" stdset="0">
+     <rect>
+      <x>0</x>
+      <y>0</y>
+      <width>0</width>
+      <height>0</height>
+     </rect>
+    </property>
+    <item>
+     <layout class="QHBoxLayout" name="header_layout">
+      <property name="spacing">
+       <number>12</number>
+      </property>
+      <property name="contentsMargins" stdset="0">
+       <rect>
+        <x>20</x>
+        <y>0</y>
+        <width>0</width>
+        <height>0</height>
+       </rect>
+      </property>
+      <item>
+       <widget class="QLabel" name="lbl_badge">
+        <property name="minimumSize">
+         <size>
+          <width>38</width>
+          <height>38</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>38</width>
+          <height>38</height>
+         </size>
+        </property>
+        <property name="text">
+         <string>URM</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_title">
+        <property name="text">
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Simulador URM&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_sep">
+        <property name="text">
+         <string>·</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_subtitle">
+        <property name="text">
+         <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Teoria da Computacao  ·  Universidade Agostinho Neto  ·  2026&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <spacer name="header_spacer">
+        <property name="orientation">
+         <enum>Qt::Horizontal</enum>
+        </property>
+        <property name="sizeHint" stdset="0">
+         <size>
+          <width>40</width>
+          <height>20</height>
+         </size>
+        </property>
+       </spacer>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_badge_z">
+        <property name="minimumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>Z(n) — Zera Rn a 0</string>
+        </property>
+        <property name="text">
+         <string>Z</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_badge_s">
+        <property name="minimumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>S(n) — Incrementa Rn em 1</string>
+        </property>
+        <property name="text">
+         <string>S</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_badge_t">
+        <property name="minimumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>T(m,n) — Copia Rm para Rn</string>
+        </property>
+        <property name="text">
+         <string>T</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLabel" name="lbl_badge_j">
+        <property name="minimumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="maximumSize">
+         <size>
+          <width>28</width>
+          <height>28</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>J(m,n,q) — Salta para Iq se Rm=Rn</string>
+        </property>
+        <property name="text">
+         <string>J</string>
+        </property>
+        <property name="alignment">
+         <set>Qt::AlignCenter</set>
+        </property>
+       </widget>
+      </item>
+
+     </layout>
+    </item>
+    <item>
+     <widget class="QSplitter" name="main_splitter">
+      <property name="orientation">
+       <enum>Qt::Horizontal</enum>
+      </property>
+      <property name="handleWidth">
+       <number>1</number>
+      </property>
+      <widget class="QWidget" name="left_panel">
+       <layout class="QVBoxLayout" name="left_layout">
+        <property name="spacing">
+         <number>10</number>
+        </property>
+        <property name="contentsMargins" stdset="0">
+         <rect>
+          <x>6</x>
+          <y>12</y>
+          <width>0</width>
+          <height>0</height>
+         </rect>
+        </property>
+        <item>
+         <widget class="QTabWidget" name="tab_widget">
+          <property name="currentIndex">
+           <number>2</number>
+          </property>
+          <widget class="QWidget" name="tab_editor">
+           <attribute name="title">
+            <string>   Editor</string>
+           </attribute>
+           <layout class="QVBoxLayout" name="editor_tab_layout">
+            <property name="spacing">
+             <number>8</number>
+            </property>
+            <property name="contentsMargins" stdset="0">
+             <rect>
+              <x>10</x>
+              <y>10</y>
+              <width>0</width>
+              <height>0</height>
+             </rect>
+            </property>
+            <item>
+             <widget class="QLabel" name="lbl_editor_hint">
+              <property name="text">
+               <string>// Escreva o seu programa URM — uma instrução por linha</string>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPlainTextEdit" name="editor">
+              <property name="tabStopDistance">
+               <double>28.000000000000000</double>
+              </property>
+              <property name="placeholderText">
+               <string>// Escreva aqui o seu programa URM
+// Exemplo — f(x,y) = x + y:
+J(3,2,5)
+S(1)
+S(3)
+J(1,1,1)</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <layout class="QHBoxLayout" name="quick_insert_layout">
+              <property name="spacing">
+               <number>6</number>
+              </property>
+              <item>
+               <widget class="QLabel" name="lbl_insert">
+                <property name="text">
+                 <string>Inserir:</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_insert_z">
+                <property name="toolTip">
+                 <string>Zerar registo: Rn ← 0</string>
+                </property>
+                <property name="text">
+                 <string>Z(n)</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_insert_s">
+                <property name="toolTip">
+                 <string>Incrementar registo: Rn ← Rn + 1</string>
+                </property>
+                <property name="text">
+                 <string>S(n)</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_insert_t">
+                <property name="toolTip">
+                 <string>Copiar registo: Rn ← Rm</string>
+                </property>
+                <property name="text">
+                 <string>T(m,n)</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_insert_j">
+                <property name="toolTip">
+                 <string>Salto condicional: se Rm=Rn salta para Iq</string>
+                </property>
+                <property name="text">
+                 <string>J(m,n,q)</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="quick_spacer">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>20</width>
+                  <height>10</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+             </layout>
+            </item>
+           </layout>
+          </widget>
+          <widget class="QWidget" name="tab_examples">
+           <attribute name="title">
+            <string>   exemplo</string>
+           </attribute>
+           <layout class="QVBoxLayout" name="examples_tab_layout">
+            <property name="spacing">
+             <number>10</number>
+            </property>
+            <property name="contentsMargins" stdset="0">
+             <rect>
+              <x>10</x>
+              <y>10</y>
+              <width>0</width>
+              <height>0</height>
+             </rect>
+            </property>
+            <item>
+             <widget class="QLabel" name="lbl_ex_title">
+              <property name="text">
+               <string>Seleccione um exemplo pré-carregado:</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QComboBox" name="ex_combo">
+              <item>
+               <property name="text">
+                <string>f(x,y) = x + y  —  Soma</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x,y) = x * y  —  Multiplicação</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x) = x!  —  Factorial</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>monus(x,y)  —  Subtracção truncada</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>max(x,y)  —  Máximo</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x) = x + 1  —  Sucessor</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>[ Programa personalizado ]</string>
+               </property>
+              </item>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="lbl_ex_desc">
+              <property name="text">
+               <string>Soma dois números adicionando 1 a R1 exactamente R2 vezes.</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
+              </property>
+              <property name="wordWrap">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QPushButton" name="btn_load_example">
+              <property name="text">
+               <string>   Carregar no Editor</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <spacer name="ex_spacer">
+              <property name="orientation">
+               <enum>Qt::Vertical</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>20</width>
+                <height>40</height>
+               </size>
+              </property>
+             </spacer>
+            </item>
+           </layout>
+          </widget>
+          <widget class="QWidget" name="tab_reference">
+           <attribute name="title">
+            <string>   Funcoes</string>
+           </attribute>
+           <layout class="QVBoxLayout" name="ref_tab_layout">
+            <property name="contentsMargins" stdset="0">
+             <rect>
+              <x>10</x>
+              <y>10</y>
+              <width>0</width>
+              <height>0</height>
+             </rect>
+            </property>
+            <item>
+             <widget class="QTextEdit" name="ref_text">
+              <property name="readOnly">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="grp_registers_init">
+          <property name="title">
+           <string>VALORES INICIAIS DOS REGISTOS</string>
+          </property>
+          <layout class="QGridLayout" name="reg_init_grid">
+           <property name="contentsMargins" stdset="0">
+            <rect>
+             <x>10</x>
+             <y>10</y>
+             <width>0</width>
+             <height>0</height>
+            </rect>
+           </property>
+           <property name="spacing">
+            <number>6</number>
+           </property>
+           <item row="0" column="0">
+            <widget class="QLabel" name="lbl_r1">
+             <property name="text">
+              <string>R1</string>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="1">
+            <widget class="QSpinBox" name="spin_r1">
+             <property name="maximum">
+              <number>9999999</number>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="2">
+            <widget class="QLabel" name="lbl_r2">
+             <property name="text">
+              <string>R2</string>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="3">
+            <widget class="QSpinBox" name="spin_r2">
+             <property name="maximum">
+              <number>9999999</number>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="4">
+            <widget class="QLabel" name="lbl_r3">
+             <property name="text">
+              <string>R3</string>
+             </property>
+            </widget>
+           </item>
+           <item row="0" column="5">
+            <widget class="QSpinBox" name="spin_r3">
+             <property name="maximum">
+              <number>9999999</number>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="0">
+            <widget class="QLabel" name="lbl_r4">
+             <property name="text">
+              <string>R4</string>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="1">
+            <widget class="QSpinBox" name="spin_r4">
+             <property name="maximum">
+              <number>9999999</number>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="2">
+            <widget class="QLabel" name="lbl_r5">
+             <property name="text">
+              <string>R5</string>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="3">
+            <widget class="QSpinBox" name="spin_r5">
+             <property name="maximum">
+              <number>9999999</number>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="4">
+            <widget class="QLabel" name="lbl_r6">
+             <property name="text">
+              <string>R6</string>
+             </property>
+            </widget>
+           </item>
+           <item row="1" column="5">
+            <widget class="QSpinBox" name="spin_r6">
+             <property name="maximum">
+              <number>9999999</number>
+             </property>
+            </widget>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QGroupBox" name="grp_controls">
+          <property name="title">
+           <string>CONTROLOS DE EXECUÇÃO</string>
+          </property>
+          <layout class="QVBoxLayout" name="controls_layout">
+           <property name="spacing">
+            <number>8</number>
+           </property>
+           <property name="contentsMargins" stdset="0">
+            <rect>
+             <x>10</x>
+             <y>10</y>
+             <width>0</width>
+             <height>0</height>
+            </rect>
+           </property>
+           <item>
+            <layout class="QHBoxLayout" name="btn_row1">
+             <property name="spacing">
+              <number>8</number>
+             </property>
+             <item>
+              <widget class="QPushButton" name="btn_run">
+               <property name="toolTip">
+                <string>Executar o programa automaticamente</string>
+               </property>
+               <property name="text">
+                <string>▶  Executar</string>
+               </property>
+               <property name="styleSheet">
+                <string>QPushButton { background-color: #3ff180; color: #052e16; }
+QPushButton:hover { background-color: #22c55e; color: #000; }
+QPushButton:pressed { background-color: #16a34a; }</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="btn_step">
+               <property name="toolTip">
+                <string>Executar uma instrução de cada vez</string>
+               </property>
+               <property name="text">
+                <string>⏭  Passo a Passo</string>
+               </property>
+               <property name="styleSheet">
+                <string>QPushButton { background-color: #fbbf24; color: #664d00; }
+QPushButton:hover { background-color: #fcd34d; color: #000; }
+QPushButton:pressed { background-color: #f59e0b; }</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+           <item>
+            <layout class="QHBoxLayout" name="btn_row2">
+             <property name="spacing">
+              <number>8</number>
+             </property>
+             <item>
+              <widget class="QPushButton" name="btn_stop">
+               <property name="enabled">
+                <bool>false</bool>
+               </property>
+               <property name="toolTip">
+                <string>Pausar a execução automática</string>
+               </property>
+               <property name="text">
+                <string>⏹  Parar</string>
+               </property>
+               <property name="styleSheet">
+                <string>QPushButton { background-color: #d32f2f; }
+QPushButton:hover { background-color: #f44336; }
+QPushButton:pressed { background-color: #b71c1c; }</string>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QPushButton" name="btn_reset">
+               <property name="toolTip">
+                <string>Reiniciar o simulador</string>
+               </property>
+               <property name="text">
+                <string>↺  Reset</string>
+               </property>
+               <property name="styleSheet">
+                <string>QPushButton { background-color: #0066cc; }
+QPushButton:hover { background-color: #0078d4; }
+QPushButton:pressed { background-color: #004b96; }</string>
+               </property>
+              </widget>
+             </item>
+            </layout>
+           </item>
+          </layout>
+         </widget>
+        </item>
+       </layout>
+      </widget>
+      <widget class="QWidget" name="right_panel">
+       <layout class="QVBoxLayout" name="right_layout">
+        <property name="spacing">
+         <number>10</number>
+        </property>
+        <property name="contentsMargins" stdset="0">
+         <rect>
+          <x>12</x>
+          <y>12</y>
+          <width>0</width>
+          <height>0</height>
+         </rect>
+        </property>
+        <item>
+         <widget class="QGroupBox" name="grp_registers_live">
+          <property name="title">
+           <string>ESTADO DOS REGISTOS</string>
+          </property>
+          <layout class="QHBoxLayout" name="registers_live_layout">
+           <property name="spacing">
+            <number>6</number>
+           </property>
+           <property name="contentsMargins" stdset="0">
+            <rect>
+             <x>10</x>
+             <y>8</y>
+             <width>0</width>
+             <height>0</height>
+            </rect>
+           </property>
+           <item>
+            <widget class="QFrame" name="reg_frame_1">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_2">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_3">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_4">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_5">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_6">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_7">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <widget class="QFrame" name="reg_frame_8">
+             <property name="minimumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="maximumSize">
+              <size>
+               <width>70</width>
+               <height>58</height>
+              </size>
+             </property>
+             <property name="frameShape">
+              <enum>QFrame::StyledPanel</enum>
+             </property>
+            </widget>
+           </item>
+           <item>
+            <spacer name="reg_spacer">
+             <property name="orientation">
+              <enum>Qt::Horizontal</enum>
+             </property>
+             <property name="sizeHint" stdset="0">
+              <size>
+               <width>40</width>
+               <height>20</height>
+              </size>
+             </property>
+            </spacer>
+           </item>
+          </layout>
+         </widget>
+        </item>
+        <item>
+         <widget class="QSplitter" name="bottom_splitter">
+          <property name="orientation">
+           <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="handleWidth">
+           <number>1</number>
+          </property>
+          <widget class="QWidget" name="prog_widget">
+           <layout class="QVBoxLayout" name="prog_layout">
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <property name="contentsMargins" stdset="0">
+             <rect>
+              <x>0</x>
+              <y>0</y>
+              <width>0</width>
+              <height>0</height>
+             </rect>
+            </property>
+            <item>
+             <layout class="QHBoxLayout" name="prog_header_layout">
+              <item>
+               <widget class="QLabel" name="lbl_prog_title">
+                <property name="text">
+                 <string>PROGRAMA</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="ph_spacer">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QLabel" name="lbl_status">
+                <property name="text">
+                 <string>● Pronto</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <widget class="QLabel" name="lbl_pc">
+                <property name="text">
+                 <string>PC: —</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QTableWidget" name="prog_table">
+              <property name="editTriggers">
+               <set>QAbstractItemView::NoEditTriggers</set>
+              </property>
+              <property name="alternatingRowColors">
+               <bool>false</bool>
+              </property>
+              <property name="selectionMode">
+               <enum>QAbstractItemView::NoSelection</enum>
+              </property>
+              <property name="showGrid">
+               <bool>false</bool>
+              </property>
+              <property name="rowCount">
+               <number>0</number>
+              </property>
+              <property name="columnCount">
+               <number>3</number>
+              </property>
+              <column>
+               <property name="text">
+                <string>Nº</string>
+               </property>
+              </column>
+              <column>
+               <property name="text">
+                <string>Instrução</string>
+               </property>
+              </column>
+              <column>
+               <property name="text">
+                <string>Tipo</string>
+               </property>
+              </column>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+          <widget class="QWidget" name="log_widget">
+           <layout class="QVBoxLayout" name="log_layout">
+            <property name="spacing">
+             <number>6</number>
+            </property>
+            <property name="contentsMargins" stdset="0">
+             <rect>
+              <x>0</x>
+              <y>0</y>
+              <width>0</width>
+              <height>0</height>
+             </rect>
+            </property>
+            <item>
+             <layout class="QHBoxLayout" name="log_header_layout">
+              <item>
+               <widget class="QLabel" name="lbl_log_title">
+                <property name="text">
+                 <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;LOGS&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+                </property>
+               </widget>
+              </item>
+              <item>
+               <spacer name="lh_spacer">
+                <property name="orientation">
+                 <enum>Qt::Horizontal</enum>
+                </property>
+                <property name="sizeHint" stdset="0">
+                 <size>
+                  <width>40</width>
+                  <height>20</height>
+                 </size>
+                </property>
+               </spacer>
+              </item>
+              <item>
+               <widget class="QPushButton" name="btn_clear_log">
+                <property name="text">
+                 <string>Limpar</string>
+                </property>
+               </widget>
+              </item>
+             </layout>
+            </item>
+            <item>
+             <widget class="QTextEdit" name="log_text">
+              <property name="readOnly">
+               <bool>true</bool>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </widget>
+         </widget>
+        </item>
+        <item>
+         <layout class="QHBoxLayout" name="stats_layout">
+          <property name="spacing">
+           <number>28</number>
+          </property>
+          <property name="contentsMargins" stdset="0">
+           <rect>
+            <x>14</x>
+            <y>0</y>
+            <width>0</width>
+            <height>0</height>
+           </rect>
+          </property>
+          <item>
+           <widget class="QLabel" name="lbl_stat_steps">
+            <property name="text">
+             <string>Passos: 0</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="lbl_stat_instr">
+            <property name="text">
+             <string>Instrução actual: —</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QLabel" name="lbl_stat_r1">
+            <property name="text">
+             <string>Resultado (R1): —</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <spacer name="stats_spacer">
+            <property name="orientation">
+             <enum>Qt::Horizontal</enum>
+            </property>
+            <property name="sizeHint" stdset="0">
+             <size>
+              <width>40</width>
+              <height>20</height>
+             </size>
+            </property>
+           </spacer>
+          </item>
+          <item>
+           <widget class="QLabel" name="lbl_stat_tip">
+            <property name="text">
+             <string>● R1 contém o resultado final</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
+        </item>
+       </layout>
+      </widget>
+     </widget>
+    </item>
+   </layout>
+  </widget>
+  <widget class="QStatusBar" name="statusbar"/>
+ </widget>
+ <resources/>
+ <connections/>
+</ui>
