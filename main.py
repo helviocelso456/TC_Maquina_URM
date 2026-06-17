@@ -3,7 +3,8 @@ import sys
 import re
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QFrame,
-    QVBoxLayout, QLabel, QPlainTextEdit, QTextEdit
+    QVBoxLayout, QLabel, QPlainTextEdit,
+    QTextEdit, QTableWidgetItem
 )
 from PyQt5.QtGui import (
     QFont, QColor, QTextCharFormat,
@@ -362,6 +363,250 @@ QToolTip {{
 
 
 # ─────────────────────────────────────────────────────────────
+# EXEMPLOS PRÉ-CARREGADOS
+# ─────────────────────────────────────────────────────────────
+EXAMPLES = {
+    "f(x,y) = x + y  —  Soma": {
+        "code": """// f(x,y) = x + y
+J(3,2,5)
+S(1)
+S(3)
+J(1,1,1)""",
+        "desc": "Soma dois numeros: adiciona 1 a R1 exactamente R2 vezes. Entrada: R1=x, R2=y. Saida: R1=x+y."
+    },
+    "f(x,y) = x * y  —  Multiplicação": {
+        "code": """// f(x,y) = x * y
+J(3,2,10)
+T(1,5)
+Z(6)
+J(5,6,8)
+S(4)
+S(6)
+J(1,1,4)
+S(3)
+J(1,1,1)
+T(4,1)""",
+        "desc": "Multiplica x por y: adiciona x a si proprio y vezes usando loops aninhados. Entrada: R1=x, R2=y. Saida: R1=x*y."
+    },
+    "f(x) = x!  —  Factorial": {
+        "code": """// f(x) = x!
+J(2,1,5)
+S(2)
+T(1,3)
+J(4,2,10)
+S(5)
+S(4)
+J(1,1,5)
+T(5,1)
+S(3)
+J(1,1,2)
+T(3,1)
+Z(1)""",
+        "desc": "Calcula o factorial de x. Entrada: R1=x. Saida: R1=x!. ATENCAO: pode nao terminar para valores grandes."
+    },
+    "monus(x,y)  —  Subtracção truncada": {
+        "code": """// monus(x,y) = max(x-y, 0)
+J(2,1,5)
+S(3)
+S(2)
+J(1,1,1)
+T(3,1)
+Z(1)""",
+        "desc": "Subtaccao truncada: devolve x-y se x>=y, 0 caso contrario. Entrada: R1=x, R2=y. Saida: R1=max(x-y,0)."
+    },
+    "max(x,y)  —  Máximo": {
+        "code": """// max(x,y)
+J(2,1,5)
+S(3)
+S(1)
+J(1,1,1)
+T(2,1)
+T(3,1)""",
+        "desc": "Devolve o maior entre x e y. Entrada: R1=x, R2=y. Saida: R1=max(x,y)."
+    },
+    "f(x) = x + 1  —  Sucessor": {
+        "code": "S(1)",
+        "desc": "Incrementa x em 1. Entrada: R1=x. Saida: R1=x+1."
+    },
+    "[ Programa personalizado ]": {
+        "code": "",
+        "desc": "Escreva o seu proprio programa URM no editor."
+    },
+}
+
+# ─────────────────────────────────────────────────────────────
+# MOTOR DA MÁQUINA URM
+# ─────────────────────────────────────────────────────────────
+class URMMachine:
+    """
+    Motor de execução da Máquina URM (Unlimited Register Machine).
+    Interpreta as instruções Z, S, T, J.
+    """
+
+    def __init__(self):
+        self.reset()
+
+    def reset(self):
+        self.instructions = []      # lista de tuplos (tipo, args)
+        self.raw_lines = []         # linhas de texto originais
+        self.registers = {}         # dict: indice -> valor
+        self.pc = 1                 # program counter (1-indexed)
+        self.step_count = 0
+        self.halted = False
+        self.error = None
+
+    def load_program(self, text: str):
+        """Faz o parse do texto do programa."""
+        self.reset()
+        self.raw_lines = text.splitlines()
+        for line in self.raw_lines:
+            line = line.strip()
+            # Remove comentários
+            comment_pos = -1
+            for marker in ("//", "#"):
+                p = line.find(marker)
+                if p != -1 and (comment_pos == -1 or p < comment_pos):
+                    comment_pos = p
+            if comment_pos != -1:
+                line = line[:comment_pos].strip()
+            if not line:
+                continue
+            parsed = self._parse_instruction(line)
+            if parsed is None:
+                self.error = f"Instrucao invalida: {line}"
+                return False
+            self.instructions.append(parsed)
+        self.halted = len(self.instructions) == 0
+        return True
+
+    def _parse_instruction(self, line: str):
+        """Parse de uma instrução. Devolve (tipo, args) ou None."""
+        m = re.match(r'^\s*([ZSTJ])\s*\(\s*(\d+)\s*(?:,\s*(\d+)\s*(?:,\s*(\d+)\s*)?)?\)\s*$', line, re.IGNORECASE)
+        if not m:
+            return None
+        op = m.group(1).upper()
+        a1 = int(m.group(2))
+        a2 = int(m.group(3)) if m.group(3) else None
+        a3 = int(m.group(4)) if m.group(4) else None
+        if op == 'Z':
+            return ('Z', (a1,))
+        elif op == 'S':
+            return ('S', (a1,))
+        elif op == 'T':
+            if a2 is None:
+                return None
+            return ('T', (a1, a2))
+        elif op == 'J':
+            if a2 is None or a3 is None:
+                return None
+            return ('J', (a1, a2, a3))
+        return None
+
+    def _get_reg(self, idx: int) -> int:
+        return self.registers.get(idx, 0)
+
+    def _set_reg(self, idx: int, val: int):
+        self.registers[idx] = val
+
+    def set_initial_registers(self, values: dict):
+        """Define valores iniciais dos registos (dict {indice: valor})."""
+        for k, v in values.items():
+            self.registers[k] = v
+
+    def step(self) -> dict:
+        """
+        Executa uma instrução.
+        Devolve dict com info sobre o passo executado.
+        Se halted ou error, retorna None.
+        """
+        if self.halted or self.error:
+            return None
+
+        if self.pc < 1 or self.pc > len(self.instructions):
+            self.halted = True
+            return None
+
+        op, args = self.instructions[self.pc - 1]
+        old_regs = dict(self.registers)
+
+        self.step_count += 1
+        changed_reg = None
+        jump_taken = False
+        description = ""
+
+        if op == 'Z':
+            n = args[0]
+            self._set_reg(n, 0)
+            changed_reg = n
+            description = f"Z({n})  —  R{n} = 0"
+            self.pc += 1
+
+        elif op == 'S':
+            n = args[0]
+            self._set_reg(n, self._get_reg(n) + 1)
+            changed_reg = n
+            description = f"S({n})  —  R{n} += 1  (agora {self._get_reg(n)})"
+            self.pc += 1
+
+        elif op == 'T':
+            m, n = args
+            self._set_reg(n, self._get_reg(m))
+            changed_reg = n
+            description = f"T({m},{n})  —  R{n} = R{m} = {self._get_reg(n)}"
+            self.pc += 1
+
+        elif op == 'J':
+            m, n, q = args
+            if self._get_reg(m) == self._get_reg(n):
+                self.pc = q
+                jump_taken = True
+                description = f"J({m},{n},{q})  —  R{m}=R{n}, salta para I{q}"
+            else:
+                self.pc += 1
+                description = f"J({m},{n},{q})  —  R{m}!=R{n}, continua"
+
+        # Terminação: na URM, se o PC apontar para fora do programa
+        # (PC < 1 ou PC > I, onde I é o nº de instruções), o simulador termina.
+        if self.pc < 1 or self.pc > len(self.instructions):
+            self.halted = True
+            description += f"  [FIM DO PROGRAMA: PC={self.pc} fora de 1..{len(self.instructions)}]"
+
+        return {
+            "op": op,
+            "args": args,
+            "registers_before": old_regs,
+            "changed_reg": changed_reg,
+            "jump_taken": jump_taken,
+            "pc": self.pc,
+            "step": self.step_count,
+            "description": description,
+        }
+
+    def run_until_halt(self, max_steps=10000):
+        """Executa até parar ou atingir max_steps."""
+        results = []
+        while not self.halted and self.error is None and self.step_count < max_steps:
+            r = self.step()
+            if r:
+                results.append(r)
+        if self.step_count >= max_steps:
+            self.error = "Limite maximo de passos atingido."
+        return results
+
+    def get_registers_snapshot(self) -> dict:
+        """Devolve o estado actual dos registos."""
+        return dict(self.registers)
+
+    def get_current_instruction_text(self) -> str:
+        if not self.instructions or self.halted:
+            return "—"
+        idx = self.pc - 1
+        if 0 <= idx < len(self.raw_lines):
+            return self.raw_lines[idx].strip()
+        return "—"
+
+
+# ─────────────────────────────────────────────────────────────
 # FUNÇÕES URM  (definições das 4 instruções)
 # ─────────────────────────────────────────────────────────────
 class URMFunctions:
@@ -573,7 +818,20 @@ class MainWindow(QMainWindow):
         # 6. Ligar botões de inserção → editor
         self._connect_insert_buttons()
 
-        # 7. Status bar inicial
+        # 7. Ligar exemplos
+        self._connect_examples()
+
+        # 8. Ligar controlos de execução
+        self._connect_controls()
+
+        # 9. Criar motor URM
+        self.machine = URMMachine()
+
+        # 10. Timer para execução automática
+        self.auto_timer = None
+        self.auto_running = False
+
+        # 11. Status bar inicial
         self.statusBar().showMessage(
             "   Pronto — Carregue um exemplo ou escreva o seu programa URM."
         )
@@ -627,6 +885,269 @@ class MainWindow(QMainWindow):
             cell = RegisterCell(i, self.grp_registers_live)
             layout.insertWidget(idx, cell)
             self.reg_cells[i] = cell
+
+    # ─── Botões de exemplos ──────────────────────────────────
+
+    def _connect_examples(self):
+        """Carregar exemplo no editor e actualizar descrição."""
+        self.ex_combo.currentIndexChanged.connect(self._update_example_desc)
+        self.btn_load_example.clicked.connect(self._load_example)
+        self._update_example_desc()
+
+    def _update_example_desc(self):
+        text = self.ex_combo.currentText()
+        info = EXAMPLES.get(text)
+        if info:
+            self.lbl_ex_desc.setText(info["desc"])
+
+    def _load_example(self):
+        text = self.ex_combo.currentText()
+        info = EXAMPLES.get(text)
+        if info and info["code"]:
+            self.editor.setPlainText(info["code"].strip())
+            self.statusBar().showMessage(f"   Exemplo carregado: {text}")
+        self._refresh_program_table()
+
+    # ─── Controlos de execução ───────────────────────────────
+
+    def _connect_controls(self):
+        self.btn_run.clicked.connect(self._run_program)
+        self.btn_step.clicked.connect(self._step_program)
+        self.btn_stop.clicked.connect(self._stop_program)
+        self.btn_reset.clicked.connect(self._reset_program)
+        self.btn_clear_log.clicked.connect(self._clear_log)
+
+    def _load_current_program(self) -> bool:
+        """Carrega o texto do editor no motor URM. Retorna True se OK."""
+        text = self.editor.toPlainText()
+        if not text.strip():
+            self._log("ERRO: Nenhum programa no editor.")
+            self.statusBar().showMessage("   ERRO: Editor vazio.")
+            return False
+
+        # Ler valores iniciais dos registos
+        init_regs = {}
+        for i in range(1, 7):
+            spin = getattr(self, f"spin_r{i}", None)
+            if spin:
+                init_regs[i] = spin.value()
+
+        ok = self.machine.load_program(text)
+        if not ok:
+            self._log(f"ERRO: {self.machine.error}")
+            self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
+            return False
+
+        self.machine.set_initial_registers(init_regs)
+        self._refresh_program_table()
+        self._update_ui()
+        self._log("Programa carregado com sucesso.")
+        return True
+
+    def _run_program(self):
+        if self.auto_running:
+            return
+        if not self._load_current_program():
+            return
+
+        self.auto_running = True
+        self._set_controls_running(True)
+        self._log("--- Execucao automatica iniciada ---")
+
+        # Usa um QTimer para não bloquear a UI
+        self.auto_timer = self.startTimer(30)  # 30ms entre passos
+
+    def timerEvent(self, event):
+        if not self.auto_running:
+            return
+        steps_this_frame = 0
+        max_per_frame = 20
+        while steps_this_frame < max_per_frame and not self.machine.halted and not self.machine.error:
+            result = self.machine.step()
+            if result:
+                self._apply_step_result(result)
+            steps_this_frame += 1
+            if self.machine.halted or self.machine.error:
+                break
+
+        if self.machine.halted or self.machine.error:
+            self._stop_auto_run()
+            if self.machine.error:
+                self._log(f"ERRO: {self.machine.error}")
+                self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
+            else:
+                self._log("--- Programa terminado ---")
+                self.statusBar().showMessage("   Programa concluido com sucesso.")
+                # destaca o resultado
+                r1 = self.machine.registers.get(1, 0)
+                if r1 is not None:
+                    self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
+
+    def _stop_auto_run(self):
+        if self.auto_timer:
+            self.killTimer(self.auto_timer)
+            self.auto_timer = None
+        self.auto_running = False
+        self._set_controls_running(False)
+        self._update_ui()
+
+    def _stop_program(self):
+        if self.auto_running:
+            self._log("--- Execucao interrompida pelo utilizador ---")
+            self.statusBar().showMessage("   Execucao interrompida.")
+        self._stop_auto_run()
+
+    def _step_program(self):
+        if self.auto_running:
+            return
+        if self.machine.halted and self.machine.step_count > 0:
+            # Auto-reload e começa de novo
+            if not self._load_current_program():
+                return
+            self._log("--- Programa reiniciado para passo-a-passo ---")
+
+        if self.machine.step_count == 0:
+            if not self._load_current_program():
+                return
+            self._log("--- Execucao passo-a-passo iniciada ---")
+
+        result = self.machine.step()
+        if result:
+            self._apply_step_result(result)
+            self._update_ui()
+
+        if self.machine.halted:
+            self._log("--- Programa terminado ---")
+            self.statusBar().showMessage("   Programa concluido com sucesso.")
+            r1 = self.machine.registers.get(1, 0)
+            if r1 is not None:
+                self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
+
+    def _reset_program(self):
+        self._stop_auto_run()
+        self.machine.reset()
+        # Restaurar registos visuais para 0
+        for i in range(1, 9):
+            if i in self.reg_cells:
+                self.reg_cells[i].set_value(0, "idle")
+        self._refresh_program_table()
+        self._update_ui()
+        self.lbl_stat_tip.setText("● R1 contem o resultado final")
+        self.log_text.clear()
+        self._log("Simulador reiniciado.")
+        self.statusBar().showMessage("   Simulador reiniciado. Pronto para novo programa.")
+
+    def _apply_step_result(self, result):
+        """Aplica o resultado de um passo à UI."""
+        pc = result["pc"]
+        desc = result["description"]
+        self._log(f"[{result['step']}] {desc} (PC → {pc})")
+
+        # Actualiza registos visualmente
+        snapshot = self.machine.get_registers_snapshot()
+        for i in range(1, 9):
+            if i in self.reg_cells:
+                val = snapshot.get(i, 0)
+                state = "changed" if result["changed_reg"] == i else "idle"
+                self.reg_cells[i].set_value(val, state)
+
+        # Destaca linha na tabela (próxima instrução a executar)
+        self._highlight_program_line(pc)
+
+        # Actualiza stats
+        self._update_stats(result)
+
+        # PC/label/linha destacados agora têm a mesma semântica:
+        # pc retornado pelo motor = próxima instrução a executar.
+
+        # Highlight e PC visual devem representar a próxima instrução a executar.
+        # (O pc retornado pelo motor já é o próximo PC.)
+
+    def _refresh_program_table(self):
+        """Re-popula a tabela de programa com as instruções actuais."""
+        self.prog_table.setRowCount(0)
+        text = self.editor.toPlainText()
+        lines = text.splitlines()
+        row = 0
+        for line in lines:
+            stripped = line.strip()
+            if not stripped:
+                continue
+            # Verifica se é instrução válida (para mostrar tipo)
+            parsed = None
+            for marker in ("//", "#"):
+                p = stripped.find(marker)
+                if p != -1:
+                    stripped_clean = stripped[:p].strip()
+                    if stripped_clean:
+                        parsed = self.machine._parse_instruction(stripped_clean) if hasattr(self.machine, '_parse_instruction') else None
+                    break
+            else:
+                parsed = self.machine._parse_instruction(stripped) if hasattr(self.machine, '_parse_instruction') else None
+
+            self.prog_table.insertRow(row)
+            # Nº
+            item_num = QTableWidgetItem(str(row + 1))
+            item_num.setTextAlignment(Qt.AlignCenter)
+            self.prog_table.setItem(row, 0, item_num)
+            # Instrução
+            self.prog_table.setItem(row, 1, QTableWidgetItem(line.rstrip()))
+            # Tipo
+            tipo = ""
+            if parsed:
+                tipo = {"Z": "Zero", "S": "Sucessor", "T": "Transferencia", "J": "Salto"}.get(parsed[0], parsed[0])
+            else:
+                tipo = "—" if any(m in line for m in ["//", "#"]) else "?"
+            item_tipo = QTableWidgetItem(tipo)
+            item_tipo.setTextAlignment(Qt.AlignCenter)
+            self.prog_table.setItem(row, 2, item_tipo)
+            row += 1
+
+    def _highlight_program_line(self, pc: int):
+        """Destaca a linha do PC actual na tabela."""
+        self.prog_table.clearSelection()
+        if pc and 1 <= pc <= self.prog_table.rowCount():
+            self.prog_table.selectRow(pc - 1)
+
+    def _update_ui(self):
+        """Actualiza labels de estado."""
+        pc = self.machine.pc if not self.machine.halted else "FIM"
+        self.lbl_pc.setText(f"PC: {pc}")
+        self.lbl_status.setText("● Parado" if self.machine.halted or self.machine.step_count == 0 else "● Executando")
+        self._update_stats()
+
+    def _update_stats(self, result=None):
+        """Actualiza as estatísticas na barra inferior."""
+        self.lbl_stat_steps.setText(f"Passos: {self.machine.step_count}")
+        if result:
+            instr_text = self.machine.get_current_instruction_text() if not self.machine.halted else "—"
+            # Mostra a instrução actual (antes do passo) ou a última executada
+            self.lbl_stat_instr.setText(f"Instrucao actual: {result.get('description', '—')}")
+        else:
+            self.lbl_stat_instr.setText("Instrucao actual: —")
+        r1 = self.machine.registers.get(1, 0)
+        self.lbl_stat_r1.setText(f"Resultado (R1): {r1}")
+
+    def _set_controls_running(self, running: bool):
+        """Activa/desactiva botões durante execução automática."""
+        self.btn_run.setEnabled(not running)
+        self.btn_step.setEnabled(not running)
+        self.btn_stop.setEnabled(running)
+        self.btn_reset.setEnabled(not running)
+        self.btn_load_example.setEnabled(not running)
+        self.ex_combo.setEnabled(not running)
+        self.editor.setReadOnly(running)
+
+    def _log(self, message: str):
+        """Adiciona uma linha ao log."""
+        self.log_text.append(message)
+        # Auto-scroll to bottom
+        scrollbar = self.log_text.verticalScrollBar()
+        scrollbar.setValue(scrollbar.maximum())
+
+    def _clear_log(self):
+        self.log_text.clear()
+        self._log("Log limpo.")
 
     # ─── Estilos dinâmicos ───────────────────────────────────
 
