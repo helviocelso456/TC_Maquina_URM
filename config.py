@@ -344,19 +344,25 @@ T(4,1)""",
     },
     "f(x) = x!  —  Factorial": {
         "code": """// f(x) = x!
-J(2,1,5)
-S(2)
-T(1,3)
-J(4,2,10)
-S(5)
-S(4)
-J(1,1,5)
-T(5,1)
+Z(3)
 S(3)
-J(1,1,2)
-T(3,1)
-Z(1)""",
-        "desc": "Calcula o factorial de x. Entrada: R1=x. Saida: R1=x!. ATENCAO: pode nao terminar para valores grandes."
+Z(2)
+J(2,1,18)
+S(2)
+T(3,4)
+Z(3)
+Z(5)
+J(5,2,17)
+Z(6)
+J(6,4,15)
+S(3)
+S(6)
+J(1,1,11)
+S(5)
+J(1,1,9)
+J(1,1,4)
+T(3,1)""",
+        "desc": "Calcula o factorial de x. Entrada: R1=x. Saida: R1=x!. Usa R3-R6 como temporarios."
     },
     "monus(x,y)  —  Subtracção truncada": {
         "code": """// monus(x,y) = max(x-y, 0)
