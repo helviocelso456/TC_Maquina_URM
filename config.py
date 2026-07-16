@@ -366,22 +366,29 @@ T(3,1)""",
     },
     "monus(x,y)  —  Subtracção truncada": {
         "code": """// monus(x,y) = max(x-y, 0)
-J(2,1,5)
+Z(3)
+T(2,4)
+J(4,1,8)
+J(3,1,10)
 S(3)
-S(2)
-J(1,1,1)
+S(4)
+J(1,1,3)
 T(3,1)
+J(1,1,11)
 Z(1)""",
         "desc": "Subtaccao truncada: devolve x-y se x>=y, 0 caso contrario. Entrada: R1=x, R2=y. Saida: R1=max(x-y,0)."
     },
     "max(x,y)  —  Máximo": {
         "code": """// max(x,y)
-J(2,1,5)
-S(3)
-S(1)
-J(1,1,1)
+T(1,4)
+T(2,5)
+J(4,2,8)
+J(5,1,10)
+S(4)
+S(5)
+J(1,1,3)
 T(2,1)
-T(3,1)""",
+J(1,1,10)""",
         "desc": "Devolve o maior entre x e y. Entrada: R1=x, R2=y. Saida: R1=max(x,y)."
     },
     "f(x) = x + 1  —  Sucessor": {
