@@ -1,6 +1,7 @@
 from PyQt5.QtWidgets import (
     QMainWindow, QFrame, QPlainTextEdit,
-    QTableWidgetItem
+    QTableWidgetItem, QWidget, QPushButton,
+    QVBoxLayout, QHBoxLayout, QGridLayout, QScrollArea
 )
 from PyQt5.QtGui import QFont
 from PyQt5.QtCore import Qt
@@ -27,11 +28,11 @@ class MainWindow(QMainWindow):
         self._style_insert_buttons()
         self._style_labels()
         self._populate_reference()
+        self.machine = URMMachine()
         self._connect_insert_buttons()
         self._connect_examples()
         self._connect_controls()
 
-        self.machine = URMMachine()
         self.auto_timer = None
         self.auto_running = False
 
@@ -80,22 +81,169 @@ class MainWindow(QMainWindow):
             self.reg_cells[i] = cell
 
     def _connect_examples(self):
-        self.ex_combo.currentIndexChanged.connect(self._update_example_desc)
-        self.btn_load_example.clicked.connect(self._load_example)
-        self._update_example_desc()
+        self._selected_example_name = None
+        self._example_buttons = {}
+        self._build_example_buttons()
+        self.btn_load_example.clicked.connect(self._load_selected_example)
+        self._load_selected_example()
 
-    def _update_example_desc(self):
-        text = self.ex_combo.currentText()
-        info = EXAMPLES.get(text)
+    def _build_example_buttons(self):
+        if getattr(self, "_example_buttons_ready", False):
+            return
+
+        for widget in (self.ex_combo, self.btn_load_example):
+            self.examples_tab_layout.removeWidget(widget)
+            widget.hide()
+
+        scroll_area = QScrollArea(self.tab_examples)
+        scroll_area.setFrameShape(QFrame.NoFrame)
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+
+        buttons_widget = QWidget(self.tab_examples)
+        buttons_layout = QGridLayout(buttons_widget)
+        buttons_layout.setContentsMargins(8, 8, 8, 8)
+        buttons_layout.setSpacing(6)
+        buttons_layout.setColumnStretch(0, 1)
+        buttons_layout.setColumnStretch(1, 1)
+        buttons_layout.setColumnStretch(2, 1)
+        buttons_layout.setColumnStretch(3, 1)
+
+        # Estilos para os botões do grid
+        button_style = """
+            QPushButton {
+                text-align: center;
+                padding: 5px;
+                border: 1px solid #4a5666;
+                border-radius: 6px;
+                background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                                stop:0 #4c5b6f, stop:1 #2f3b49);
+                color: #ffffff;
+                font-weight: 600;
+                font-size: 10px;
+                min-height: 50px;
+                min-width: 50px;
+            }
+            QPushButton:hover {
+                background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                                stop:0 #5a6b7f, stop:1 #364655);
+            }
+            QPushButton:pressed {
+                background-color: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+                                                stop:0 #2e3b49, stop:1 #1f2a34);
+            }
+        """
+
+        row, col = 0, 0
+        cols_per_row = 4
+
+        for example_name in EXAMPLES:
+            # Gera uma abreviação curta e identificável
+            short_name = self._get_example_shorthand(example_name)
+            
+            button = QPushButton(short_name, self.tab_examples)
+            button.setCursor(Qt.PointingHandCursor)
+            button.setStyleSheet(button_style)
+            
+            # Tooltip com nome completo + descrição
+            full_tooltip = f"<b>{example_name}</b><br/>{EXAMPLES[example_name]['desc']}"
+            button.setToolTip(full_tooltip)
+            
+            button.clicked.connect(
+                lambda checked=False, name=example_name: self._select_example(name)
+            )
+            self._example_buttons[example_name] = button
+            buttons_layout.addWidget(button, row, col)
+            
+            col += 1
+            if col >= cols_per_row:
+                col = 0
+                row += 1
+
+        buttons_layout.setRowStretch(row + 1, 1)
+        
+        scroll_area.setWidget(buttons_widget)
+
+        self.examples_tab_layout.insertWidget(
+            self.examples_tab_layout.indexOf(self.lbl_ex_desc) + 1,
+            scroll_area
+        )
+
+        self._example_buttons_ready = True
+        self._example_scroll_area = scroll_area
+        self._example_buttons_widget = buttons_widget
+
+    def _get_example_shorthand(self, example_name: str) -> str:
+        """Gera uma abreviação curta e identificável para cada exemplo."""
+        # Remove caracteres especiais e pega nas primeiras palavras
+        import re
+        clean_name = re.sub(r'\s*—\s*.*$', '', example_name)  # Remove descrição após —
+        clean_name = re.sub(r'\s*\[.*\]$', '', clean_name)    # Remove colchetes
+        
+        # Casos especiais para nomes mais comuns
+        special_cases = {
+            "Soma": "SOM", "soma": "SOM", "f(x,y) = x + y": "SOM",
+            "Multiplicação": "MUL", "multiplicação": "MUL", "f(x,y) = x * y": "MUL",
+            "Subtracção": "SUB", "subtração": "SUB", "monus": "SUB",
+            "Divisao": "DIV", "divisão": "DIV", "f(x,y) = x / y": "DIV",
+            "Factorial": "FAT", "fatorial": "FAT", "f(x) = x!": "FAT",
+            "Potenciação": "POT", "potência": "POT", "f(x,y) = x ^ y": "POT",
+            "Fibonacci": "FIB", "fib(x)": "FIB",
+            "Máximo": "MAX", "max": "MAX", "max(x,y)": "MAX",
+            "Primalidade": "PRI", "primo": "PRI", "primo(x)": "PRI",
+            "Igualdade": "IGU", "igual": "IGU", "igual(x,y)": "IGU",
+            "Menor": "MEN", "menor": "MEN", "menor(x,y)": "MEN",
+            "Máximo Divisor": "MDC", "mdc": "MDC", "mdc(x,y)": "MDC",
+            "Sucessor": "SUC", "Sucessor": "SUC", "f(x) = x + 1": "SUC",
+            "Raiz": "RAI", "raiz": "RAI", "raiz_quadrada": "RAI",
+            "Par": "PAR", "par": "PAR", "par_impar": "PAR",
+            "Quadrado": "QUA", "quadrado": "QUA", "quadrado(x)": "QUA",
+            "Media": "MED", "média": "MED", "media": "MED",
+            "seno(x)": "SEN",
+            "cosseno(x)": "COS",
+            "Personalizado": "PER", "[ Programa": "PER",
+            "Soma de Tres": "SM3", "soma3": "SM3",
+        }
+        
+        for key, abbr in special_cases.items():
+            if key.lower() in example_name.lower():
+                return abbr
+        
+        # Fallback: pega nas primeiras 3 letras maiúsculas
+        words = clean_name.split()
+        if words:
+            abbr = ''.join(word[0].upper() for word in words[:3] if word)
+            return abbr[:3] if abbr else "???"
+        
+        return "???"
+
+    def _update_example_desc(self, example_name=None):
+        if example_name is None:
+            example_name = self._selected_example_name or next(iter(EXAMPLES))
+
+        info = EXAMPLES.get(example_name)
         if info:
             self.lbl_ex_desc.setText(info["desc"])
 
-    def _load_example(self):
-        text = self.ex_combo.currentText()
-        info = EXAMPLES.get(text)
+    def _select_example(self, example_name):
+        self._selected_example_name = example_name
+        self._update_example_desc(example_name)
+        self._load_example(example_name)
+
+    def _load_selected_example(self):
+        if self._selected_example_name:
+            self._load_example(self._selected_example_name)
+        else:
+            self._select_example(next(iter(EXAMPLES)))
+
+    def _load_example(self, example_name=None):
+        if example_name is None:
+            example_name = self._selected_example_name or next(iter(EXAMPLES))
+
+        info = EXAMPLES.get(example_name)
         if info and info["code"]:
             self.editor.setPlainText(info["code"].strip())
-            self.statusBar().showMessage(f"   Exemplo carregado: {text}")
+            self.statusBar().showMessage(f"   Exemplo carregado: {example_name}")
         self._refresh_program_table()
 
     def _connect_controls(self):
@@ -236,6 +384,9 @@ class MainWindow(QMainWindow):
 
     def _refresh_program_table(self):
         self.prog_table.setRowCount(0)
+        if not hasattr(self, "machine") or self.machine is None:
+            return
+
         text = self.editor.toPlainText()
         lines = text.splitlines()
         row = 0

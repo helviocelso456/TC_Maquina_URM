@@ -131,7 +131,7 @@ class URMMachine:
             "description": description,
         }
 
-    def run_until_halt(self, max_steps=10000):
+    def run_until_halt(self, max_steps=100):
         results = []
         while not self.halted and self.error is None and self.step_count < max_steps:
             r = self.step()

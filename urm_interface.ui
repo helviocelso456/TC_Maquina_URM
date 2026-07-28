@@ -356,7 +356,7 @@ J(1,1,1)</string>
           </widget>
           <widget class="QWidget" name="tab_examples">
            <attribute name="title">
-            <string>   exemplo</string>
+            <string>   botoes</string>
            </attribute>
            <layout class="QVBoxLayout" name="examples_tab_layout">
             <property name="spacing">
@@ -407,6 +407,41 @@ J(1,1,1)</string>
               <item>
                <property name="text">
                 <string>f(x) = x + 1  —  Sucessor</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x,y) = x ^ y  —  Potenciação</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x,y) = x / y  —  Divisao Inteira</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>mdc(x,y)  —  Maximo Divisor Comum</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>fib(x)  —  Fibonacci</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>igual(x,y)  —  Igualdade</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>menor(x,y)  —  Menor Que</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>primo(x)  —  Primalidade</string>
                </property>
               </item>
               <item>
