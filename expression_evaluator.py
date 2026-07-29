@@ -78,6 +78,34 @@ class ExpressionEvaluator:
         return result
 
     @staticmethod
+    def _generate_and_run_factorial(machine, op_log, a: int) -> int:
+        program = URMGenerator.generate("!", 1)
+        if not program:
+            return 0
+
+        op_log(f"Programa URM gerado para {a} !:")
+        for line in program.splitlines():
+            op_log(f"  {line}")
+
+        ok = machine.load_program(program)
+        if not ok:
+            return 0
+
+        init_regs = {1: a}
+        op_log(f"  Registo inicial: R1={a} (entrada)")
+        machine.set_initial_registers(init_regs)
+
+        machine.run_until_halt(100000)
+        if machine.error:
+            return 0
+
+        result = machine.registers.get(1, 0)
+        op_log(f"  Passos executados: {machine.step_count}")
+        op_log(f"  Resultado intermédio: {result}")
+        machine.reset()
+        return result
+
+    @staticmethod
     def evaluate(expr: str, machine, log_func=print):
         log_func(f"Expressão original: {expr}")
 
@@ -96,6 +124,16 @@ class ExpressionEvaluator:
             if isinstance(token, int):
                 stack.append(token)
                 log_func(f"PUSH({token})  → pilha: {stack}")
+            elif token == '!':
+                a = stack.pop()
+                step += 1
+                log_func(f"")
+                log_func(f"Passo {step}: {a}!")
+                op_logger = lambda msg, step=step: log_func(f"  {msg}")
+                result = ExpressionEvaluator._generate_and_run_factorial(machine, op_logger, a)
+                stack.append(result)
+                log_func(f"Resultado → pilha: {stack}")
+                log_func(f"{'-'*40}")
             else:
                 b = stack.pop()
                 a = stack.pop()
