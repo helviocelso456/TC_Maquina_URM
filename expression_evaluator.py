@@ -1,0 +1,114 @@
+import re
+from program_generator import URMGenerator
+
+
+class ExpressionEvaluator:
+
+    PRECEDENCE = {'+': 1, '-': 1, '×': 2, '÷': 2, '^': 3}
+    LEFT_ASSOC = {'+': True, '-': True, '×': True, '÷': True, '^': False}
+
+    @staticmethod
+    def tokenize(expr: str):
+        expr = expr.replace('*', '×')
+        pattern = r'\d+|[+\-×÷^()!]'
+        return re.findall(pattern, expr)
+
+    @staticmethod
+    def to_rpn(tokens):
+        output = []
+        ops = []
+        for token in tokens:
+            if re.match(r'\d+', token):
+                output.append(int(token))
+            elif token == '(':
+                ops.append(token)
+            elif token == ')':
+                while ops and ops[-1] != '(':
+                    output.append(ops.pop())
+                if ops and ops[-1] == '(':
+                    ops.pop()
+            else:
+                while (ops and ops[-1] != '(' and
+                       (ExpressionEvaluator.PRECEDENCE.get(ops[-1], 0) >
+                        ExpressionEvaluator.PRECEDENCE.get(token, 0) or
+                        (ExpressionEvaluator.PRECEDENCE.get(ops[-1], 0) ==
+                         ExpressionEvaluator.PRECEDENCE.get(token, 0) and
+                         ExpressionEvaluator.LEFT_ASSOC.get(token, True)))):
+                    output.append(ops.pop())
+                ops.append(token)
+        while ops:
+            output.append(ops.pop())
+        return output
+
+    @staticmethod
+    def _generate_and_run(machine, op_log, a: int, op: str, b: int) -> int:
+        n = 2
+        program = URMGenerator.generate(op, n)
+        if not program:
+            return 0
+
+        op_log(f"Programa URM gerado para {a} {op} {b}:")
+        for line in program.splitlines():
+            op_log(f"  {line}")
+
+        ok = machine.load_program(program)
+        if not ok:
+            return 0
+
+        reg_map = {
+            "+": {0: 2, 1: 3},
+            "×": {0: 2, 1: 3},
+            "-": {0: 1, 1: 2},
+            "÷": {0: 1, 1: 2},
+            "^": {0: 2, 1: 3},
+        }
+        mapping = reg_map.get(op, {0: 2, 1: 3})
+        init_regs = {mapping[0]: a, mapping[1]: b}
+        op_log(f"  Registos iniciais: R{mapping[0]}={a}, R{mapping[1]}={b}")
+        machine.set_initial_registers(init_regs)
+
+        machine.run_until_halt(100000)
+        if machine.error:
+            return 0
+
+        result = machine.registers.get(1, 0)
+        op_log(f"  Passos executados: {machine.step_count}")
+        op_log(f"  Resultado intermédio: {result}")
+        machine.reset()
+        return result
+
+    @staticmethod
+    def evaluate(expr: str, machine, log_func=print):
+        log_func(f"Expressão original: {expr}")
+
+        tokens = ExpressionEvaluator.tokenize(expr)
+        log_func(f"Tokens: {tokens}")
+
+        rpn = ExpressionEvaluator.to_rpn(tokens)
+        rpn_str = ' '.join(str(t) for t in rpn)
+        log_func(f"RPN (ordem de execução): {rpn_str}")
+        log_func("---")
+
+        stack = []
+        step = 0
+
+        for token in rpn:
+            if isinstance(token, int):
+                stack.append(token)
+                log_func(f"PUSH({token})  → pilha: {stack}")
+            else:
+                b = stack.pop()
+                a = stack.pop()
+                step += 1
+                log_func(f"")
+                log_func(f"Passo {step}: {a} {token} {b}")
+                op_logger = lambda msg, step=step: log_func(f"  {msg}")
+                result = ExpressionEvaluator._generate_and_run(machine, op_logger, a, token, b)
+                stack.append(result)
+                log_func(f"Resultado → pilha: {stack}")
+                log_func(f"{'-'*40}")
+
+        final = stack[0] if stack else 0
+        log_func(f"")
+        log_func(f"RESULTADO FINAL: {expr} = {final}")
+        return final

@@ -12,6 +12,7 @@ from config import C, DARK_STYLESHEET, EXAMPLES
 from machine import URMMachine
 from functions import URMFunctions
 from program_generator import URMGenerator
+from expression_evaluator import ExpressionEvaluator
 from ui.editor import URMEditor
 from ui.register_cell import RegisterCell
 
@@ -493,6 +494,22 @@ class MainWindow(QMainWindow):
         header.addStretch()
         root.addLayout(header)
 
+        expr_row = QHBoxLayout()
+        expr_row.setSpacing(10)
+        expr_label = QLabel("Expressao:")
+        expr_label.setStyleSheet(f"color: {C['text']}; font-size: 12px; font-weight: bold;")
+        self.calc_expr = QLineEdit()
+        self.calc_expr.setPlaceholderText("ex: 2+2×3   (use * ou ×)")
+        self.calc_expr.setStyleSheet(f"""
+            font-size: 16px; font-weight: bold; padding: 6px 14px;
+            background-color: #17202c; border: 2px solid {C['blue']};
+            border-radius: 6px; color: #e5e7eb;
+        """)
+        self.calc_expr.setMinimumHeight(38)
+        expr_row.addWidget(expr_label)
+        expr_row.addWidget(self.calc_expr, 1)
+        root.addLayout(expr_row)
+
         self.calc_inputs_group = QGroupBox("VALORES DE ENTRADA")
         self.calc_inputs_layout = QGridLayout()
         self.calc_inputs_layout.setSpacing(6)
@@ -547,6 +564,7 @@ class MainWindow(QMainWindow):
         self.calc_op.currentIndexChanged.connect(self._on_calc_op_changed)
         self.calc_n.valueChanged.connect(self._rebuild_calc_inputs)
         self.calc_btn.clicked.connect(self._calculate)
+        self.calc_expr.returnPressed.connect(self._calculate)
 
     def _on_calc_op_changed(self):
         op = self.calc_op.currentText()
@@ -585,6 +603,11 @@ class MainWindow(QMainWindow):
             self.calc_inputs.append(spin)
 
     def _calculate(self):
+        expr_text = self.calc_expr.text().strip()
+        if expr_text:
+            self._calculate_expression(expr_text)
+            return
+
         op = self.calc_op.currentText()
         n = self.calc_n.value()
         spins = [self.calc_inputs[i] for i in range(1, len(self.calc_inputs), 2)]
@@ -644,6 +667,25 @@ class MainWindow(QMainWindow):
             if i in self.reg_cells:
                 self.reg_cells[i].set_value(snapshot.get(i, 0), "idle")
         self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
+
+    def _calculate_expression(self, expr: str):
+        self._log(f"═════════ EXPRESSÃO: {expr} ═════════")
+
+        logs = []
+        try:
+            result = ExpressionEvaluator.evaluate(expr, self.machine, log_func=lambda msg: logs.append(msg))
+        except Exception as e:
+            self._log(f"ERRO na expressao: {e}")
+            self.statusBar().showMessage(f"   ERRO: {e}")
+            return
+
+        for msg in logs:
+            self._log(msg)
+
+        self.calc_result.setText(str(result))
+        self.statusBar().showMessage(f"   Resultado: {result}")
+        self._log(f"═════════ RESULTADO: {result} ═════════")
+        self.lbl_stat_tip.setText(f"● Resultado expressao = {result}")
 
     def _style_header(self):
         header = getattr(self, 'header_widget', None)

@@ -118,17 +118,25 @@ Z(1)"""
     @staticmethod
     def generate_div() -> str:
         return """// R1 = R1 / R2 (divisao inteira)
+// Algoritmo: subtraccao repetida por "corrida" de contadores
 Z(3)
-Z(4)
-J(1,4,14)
-Z(5)
+T(1,5)
 Z(6)
-J(6,2,11)
-S(3)
+Z(7)
+Z(8)
+J(8,2,10)
+S(7)
+S(8)
+J(8,8,6)
+J(6,5,18)
+J(7,5,15)
 S(6)
-J(1,1,6)
-S(4)
-J(1,1,3)"""
+S(7)
+J(6,6,10)
+T(6,5)
+S(3)
+J(5,5,3)
+T(3,1)"""
 
     @staticmethod
     def generate(operation: str, n: int) -> str:
