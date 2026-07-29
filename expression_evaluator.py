@@ -14,6 +14,64 @@ class ExpressionEvaluator:
         return re.findall(pattern, expr)
 
     @staticmethod
+    def validate(expr: str):
+        if not expr.strip():
+            raise ValueError("Expressão vazia")
+
+        invalid = re.findall(r'[^\d+\-×÷^()!\s*]', expr)
+        if invalid:
+            raise ValueError(f"Carácter(es) inválido(s): {', '.join(repr(c) for c in set(invalid))}")
+
+        tokens = ExpressionEvaluator.tokenize(expr)
+        if not tokens:
+            raise ValueError("Expressão vazia após tokenização")
+
+        parens = 0
+        for t in tokens:
+            if t == '(':
+                parens += 1
+            elif t == ')':
+                parens -= 1
+                if parens < 0:
+                    raise ValueError("Parêntese ')' sem correspondente '('")
+        if parens > 0:
+            raise ValueError(f"Falta {parens} parêntese(s) de fecho ')'")
+
+        expect_number = True
+        for t in tokens:
+            is_num = re.match(r'\d+', t)
+            is_op = t in '+-×÷^'
+            is_paren_open = t == '('
+            is_paren_close = t == ')'
+            is_fact = t == '!'
+
+            if expect_number:
+                if is_num:
+                    expect_number = False
+                elif is_paren_open:
+                    expect_number = True
+                elif is_fact:
+                    raise ValueError(f"Fatorial '!' sem número antes")
+                elif is_op:
+                    raise ValueError(f"Operador '{t}' sem operando esquerdo")
+                elif is_paren_close:
+                    raise ValueError(f"Parêntese ')' inesperado")
+            else:
+                if is_op:
+                    expect_number = True
+                elif is_paren_open:
+                    raise ValueError(f"Falta operador antes de '('")
+                elif is_paren_close:
+                    expect_number = False
+                elif is_fact:
+                    expect_number = False
+                elif is_num:
+                    raise ValueError(f"Falta operador entre números")
+
+        if expect_number:
+            raise ValueError("Expressão termina com operador sem operando direito")
+
+    @staticmethod
     def to_rpn(tokens):
         output = []
         ops = []
@@ -108,6 +166,8 @@ class ExpressionEvaluator:
     @staticmethod
     def evaluate(expr: str, machine, log_func=print):
         log_func(f"Expressão original: {expr}")
+
+        ExpressionEvaluator.validate(expr)
 
         tokens = ExpressionEvaluator.tokenize(expr)
         log_func(f"Tokens: {tokens}")

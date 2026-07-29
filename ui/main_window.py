@@ -272,6 +272,12 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
             return False
 
+        init_regs = {}
+        for i in range(1, 9):
+            if i in self.reg_cells:
+                init_regs[i] = self.reg_cells[i].get_value()
+        self.machine.set_initial_registers(init_regs)
+
         self._refresh_program_table()
         self._update_ui()
         self._log("Programa carregado com sucesso.")
@@ -369,9 +375,15 @@ class MainWindow(QMainWindow):
     def _apply_step_result(self, result):
         pc = result["pc"]
         desc = result["description"]
-        self._log(f"[{result['step']}] {desc} (PC → {pc})")
 
         snapshot = self.machine.get_registers_snapshot()
+        regs_str = "  |  " + " ".join(
+            f"R{i}={snapshot.get(i, 0)}" for i in range(1, 9)
+            if snapshot.get(i, 0) != 0 or result["registers_before"].get(i, 0) != 0
+        ) if any(snapshot.get(i, 0) != 0 or result["registers_before"].get(i, 0) != 0 for i in range(1, 9)) else ""
+
+        self._log(f"[{result['step']}] {desc} (PC → {pc}){regs_str}")
+
         for i in range(1, 9):
             if i in self.reg_cells:
                 val = snapshot.get(i, 0)

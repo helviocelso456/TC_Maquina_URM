@@ -1,4 +1,4 @@
-from PyQt5.QtWidgets import QFrame, QVBoxLayout, QLabel
+from PyQt5.QtWidgets import QFrame, QVBoxLayout, QLabel, QLineEdit
 from PyQt5.QtGui import QFont
 from PyQt5.QtCore import Qt
 from config import C
@@ -9,27 +9,34 @@ class RegisterCell(QFrame):
     def __init__(self, index: int, parent=None):
         super().__init__(parent)
         self.index = index
-        self.setFixedSize(70, 58)
+        self.setFixedSize(70, 62)
 
         vl = QVBoxLayout(self)
-        vl.setContentsMargins(4, 5, 4, 5)
-        vl.setSpacing(1)
+        vl.setContentsMargins(4, 3, 4, 3)
+        vl.setSpacing(0)
 
         self.lbl_name = QLabel(f"R{index}")
         self.lbl_name.setAlignment(Qt.AlignCenter)
         self.lbl_name.setFont(QFont("Segoe UI", 9, QFont.Bold))
 
-        self.lbl_val = QLabel("0")
-        self.lbl_val.setAlignment(Qt.AlignCenter)
-        self.lbl_val.setFont(QFont("Consolas", 18, QFont.Bold))
+        self.val_input = QLineEdit("0")
+        self.val_input.setAlignment(Qt.AlignCenter)
+        self.val_input.setFont(QFont("Consolas", 18, QFont.Bold))
+        self.val_input.setReadOnly(False)
 
         vl.addWidget(self.lbl_name)
-        vl.addWidget(self.lbl_val)
+        vl.addWidget(self.val_input)
 
         self._apply("idle")
 
+    def get_value(self) -> int:
+        try:
+            return int(self.val_input.text())
+        except ValueError:
+            return 0
+
     def set_value(self, value: int, state: str = "idle"):
-        self.lbl_val.setText(str(value))
+        self.val_input.setText(str(value))
         self._apply(state)
 
     def _apply(self, state: str):
@@ -50,6 +57,7 @@ class RegisterCell(QFrame):
             f"color: {name_clr}; letter-spacing: 1px;"
             f"background: transparent; border: none;"
         )
-        self.lbl_val.setStyleSheet(
+        self.val_input.setStyleSheet(
             f"color: {C['white']}; background: transparent; border: none;"
+            f"font-size: 18px; font-weight: bold;"
         )
