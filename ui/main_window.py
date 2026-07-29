@@ -266,19 +266,12 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage("   ERRO: Editor vazio.")
             return False
 
-        init_regs = {}
-        for i in range(1, 7):
-            spin = getattr(self, f"spin_r{i}", None)
-            if spin:
-                init_regs[i] = spin.value()
-
         ok = self.machine.load_program(text)
         if not ok:
             self._log(f"ERRO: {self.machine.error}")
             self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
             return False
 
-        self.machine.set_initial_registers(init_regs)
         self._refresh_program_table()
         self._update_ui()
         self._log("Programa carregado com sucesso.")
@@ -780,14 +773,6 @@ class MainWindow(QMainWindow):
                      "lbl_stat_r1", "lbl_stat_tip"):
             lbl = getattr(self, name, None)
             if lbl: lbl.setStyleSheet(mono)
-
-        for i in range(1, 7):
-            lbl = getattr(self, f"lbl_r{i}", None)
-            if lbl:
-                lbl.setStyleSheet(
-                    f"color: {C['blue']}; font-family: 'Consolas';"
-                    f"font-weight: bold; font-size: 13px;"
-                )
 
         if hasattr(self, "lbl_pc"):
             self.lbl_pc.setStyleSheet(
