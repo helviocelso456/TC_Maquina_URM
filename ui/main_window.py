@@ -1,7 +1,8 @@
 from PyQt5.QtWidgets import (
     QMainWindow, QFrame, QPlainTextEdit,
     QTableWidgetItem, QWidget, QPushButton,
-    QVBoxLayout, QHBoxLayout, QGridLayout, QScrollArea
+    QVBoxLayout, QHBoxLayout, QGridLayout, QScrollArea,
+    QComboBox, QSpinBox, QLabel, QGroupBox, QLineEdit
 )
 from PyQt5.QtGui import QFont
 from PyQt5.QtCore import Qt
@@ -10,6 +11,7 @@ from PyQt5.uic import loadUi
 from config import C, DARK_STYLESHEET, EXAMPLES
 from machine import URMMachine
 from functions import URMFunctions
+from program_generator import URMGenerator
 from ui.editor import URMEditor
 from ui.register_cell import RegisterCell
 
@@ -35,6 +37,9 @@ class MainWindow(QMainWindow):
 
         self.auto_timer = None
         self.auto_running = False
+
+        self._build_calculator_tab()
+        self._connect_calculator()
 
         self.statusBar().showMessage(
             "   Pronto — Carregue um exemplo ou escreva o seu programa URM."
@@ -458,6 +463,187 @@ class MainWindow(QMainWindow):
     def _clear_log(self):
         self.log_text.clear()
         self._log("Log limpo.")
+
+    # ── Calculadora ───────────────────────────────────────────────────
+
+    def _build_calculator_tab(self):
+        tab = QWidget()
+        self.tab_widget.addTab(tab, "   Calculadora")
+
+        root = QVBoxLayout(tab)
+        root.setContentsMargins(12, 12, 12, 12)
+        root.setSpacing(12)
+
+        header = QHBoxLayout()
+        header.setSpacing(10)
+
+        self.calc_op = QComboBox()
+        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!"])
+        self.calc_op.setMinimumWidth(70)
+        self.calc_op.setStyleSheet("font-size: 16px; font-weight: bold; padding: 4px;")
+        header.addWidget(QLabel("Operacao:"))
+
+        header.addWidget(QLabel("N. de valores:"))
+        self.calc_n = QSpinBox()
+        self.calc_n.setRange(1, 10)
+        self.calc_n.setValue(2)
+        self.calc_n.setMinimumWidth(60)
+        header.addWidget(self.calc_n)
+
+        header.addStretch()
+        root.addLayout(header)
+
+        self.calc_inputs_group = QGroupBox("VALORES DE ENTRADA")
+        self.calc_inputs_layout = QGridLayout()
+        self.calc_inputs_layout.setSpacing(6)
+        self.calc_inputs_group.setLayout(self.calc_inputs_layout)
+        root.addWidget(self.calc_inputs_group)
+
+        self.calc_inputs = []
+        self._rebuild_calc_inputs()
+
+        btn_row = QHBoxLayout()
+        btn_row.setSpacing(10)
+
+        self.calc_btn = QPushButton("Calcular")
+        self.calc_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #3ff180; color: #052e16;
+                font-size: 14px; font-weight: bold;
+                padding: 10px 30px; border-radius: 6px;
+                border: none;
+            }
+            QPushButton:hover { background-color: #22c55e; }
+            QPushButton:pressed { background-color: #16a34a; }
+        """)
+        self.calc_btn.setMinimumHeight(42)
+        btn_row.addWidget(self.calc_btn)
+
+        self.calc_result = QLineEdit()
+        self.calc_result.setReadOnly(True)
+        self.calc_result.setStyleSheet("""
+            font-size: 22px; font-weight: bold; padding: 6px 14px;
+            background-color: #17202c; border: 2px solid #3ff180;
+            border-radius: 6px; color: #e5e7eb;
+        """)
+        self.calc_result.setMinimumHeight(42)
+        self.calc_result.setPlaceholderText("Resultado")
+        btn_row.addWidget(self.calc_result, 1)
+
+        root.addLayout(btn_row)
+
+        help_text = QLabel(
+            "Os valores serao armazenados em R2..R(N+1) e o resultado "
+            "aparecera em R1.\n"
+            "O programa URM gerado e carregado automaticamente no Editor."
+        )
+        help_text.setStyleSheet(f"color: {C['text_muted']}; font-size: 11px; padding: 4px 0;")
+        help_text.setWordWrap(True)
+        root.addWidget(help_text)
+
+        root.addStretch()
+
+    def _connect_calculator(self):
+        self.calc_op.currentIndexChanged.connect(self._on_calc_op_changed)
+        self.calc_n.valueChanged.connect(self._rebuild_calc_inputs)
+        self.calc_btn.clicked.connect(self._calculate)
+
+    def _on_calc_op_changed(self):
+        op = self.calc_op.currentText()
+        dynamic_ops = URMGenerator.get_dynamic_ops()
+        if op in dynamic_ops:
+            self.calc_n.setEnabled(True)
+        else:
+            if op == "!":
+                self.calc_n.setValue(1)
+            else:
+                self.calc_n.setValue(2)
+            self.calc_n.setEnabled(False)
+        self._rebuild_calc_inputs()
+
+    def _rebuild_calc_inputs(self):
+        for w in self.calc_inputs:
+            if isinstance(w, QWidget):
+                self.calc_inputs_layout.removeWidget(w)
+                w.deleteLater()
+        self.calc_inputs.clear()
+
+        n = self.calc_n.value()
+        cols = 4
+        for i in range(n):
+            row_idx = i // cols
+            col_idx = i % cols
+            lbl = QLabel(f"Valor {i+1}:")
+            lbl.setStyleSheet(f"color: {C['text']}; font-size: 12px;")
+            spin = QSpinBox()
+            spin.setRange(0, 9999999)
+            spin.setMinimumWidth(90)
+            spin.setStyleSheet("font-size: 13px;")
+            self.calc_inputs_layout.addWidget(lbl, row_idx * 2, col_idx * 2)
+            self.calc_inputs_layout.addWidget(spin, row_idx * 2, col_idx * 2 + 1)
+            self.calc_inputs.append(lbl)
+            self.calc_inputs.append(spin)
+
+    def _calculate(self):
+        op = self.calc_op.currentText()
+        n = self.calc_n.value()
+        spins = [self.calc_inputs[i] for i in range(1, len(self.calc_inputs), 2)]
+        if len(spins) < n:
+            return
+
+        values = [s.value() for s in spins[:n]]
+
+        program = URMGenerator.generate(op, n)
+        if not program:
+            self._log("ERRO: Nao foi possivel gerar o programa.")
+            return
+
+        self.editor.setPlainText(program.strip())
+        self.statusBar().showMessage(f"   Calculadora: {n} valor(es) para operacao '{op}'")
+
+        ok = self.machine.load_program(program)
+        if not ok:
+            self._log(f"ERRO ao carregar programa: {self.machine.error}")
+            return
+
+        init_regs = {}
+        reg_map = {
+            "+": lambda i: i + 2,
+            "×": lambda i: i + 2,
+            "-": lambda i: i + 1,
+            "÷": lambda i: i + 1,
+            "^": lambda i: i + 2,
+            "!": lambda i: 1,
+        }
+        mapper = reg_map.get(op, lambda i: i + 2)
+        for i, val in enumerate(values):
+            init_regs[mapper(i)] = val
+
+        self.machine.set_initial_registers(init_regs)
+        self._refresh_program_table()
+
+        results = self.machine.run_until_halt(10000)
+        if self.machine.error:
+            self._log(f"ERRO: {self.machine.error}")
+            self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
+            self.machine.reset()
+            self._update_ui()
+            return
+
+        r1 = self.machine.registers.get(1, 0)
+        self.calc_result.setText(str(r1))
+        self._log(f"--- Calculadora: {values}  {op}  = {r1}")
+        self.statusBar().showMessage(f"   Resultado: {r1}")
+
+        snapshot = dict(self.machine.registers)
+        self.machine.reset()
+        self._update_ui()
+        self._log("Programa gerado e executado com sucesso.")
+
+        for i in range(1, 9):
+            if i in self.reg_cells:
+                self.reg_cells[i].set_value(snapshot.get(i, 0), "idle")
+        self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
 
     def _style_header(self):
         header = getattr(self, 'header_widget', None)
