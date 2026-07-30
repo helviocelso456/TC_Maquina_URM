@@ -1,3 +1,4 @@
+# Paleta de cores do tema escuro usada em toda a interface
 C = {
     "bg":           "#0D1320",
     "surface":      "#17202c",
@@ -22,6 +23,7 @@ C = {
     "white":        "#f9fafb",
 }
 
+# Cores associadas a cada instrucao URM para realce no editor
 INSTR_COLOR = {
     "Z": C["red"],
     "S": C["green"],
@@ -29,6 +31,7 @@ INSTR_COLOR = {
     "J": C["orange"],
 }
 
+# Folha de estilo global QT para o tema escuro da interface
 DARK_STYLESHEET = f"""
 * {{
     outline: none;
@@ -319,6 +322,7 @@ QToolTip {{
 }}
 """
 
+# Exemplos de algoritmos URM pre-definidos com codigo e descricao
 EXAMPLES = {
     "f(x,y) = x + y  —  Soma": {
         "code": """// f(x,y) = x + y (R2 + R3)

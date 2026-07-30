@@ -2,19 +2,24 @@ import re
 from program_generator import URMGenerator
 
 
+# Avaliador de expressoes aritmeticas que gera codigo URM para cada operacao
 class ExpressionEvaluator:
 
+    # Precedencia dos operadores (maior = avalia primeiro)
     PRECEDENCE = {'+': 1, '-': 1, '×': 2, '÷': 2, '^': 3}
+    # Associatividade esquerda (True) ou direita (False)
     LEFT_ASSOC = {'+': True, '-': True, '×': True, '÷': True, '^': False}
 
     @staticmethod
     def tokenize(expr: str):
+        # Converte * para × e separa a expressao em tokens
         expr = expr.replace('*', '×')
         pattern = r'\d+|[+\-×÷^()!]'
         return re.findall(pattern, expr)
 
     @staticmethod
     def validate(expr: str):
+        # Valida sintaxe da expressao: caracteres, parenteses e ordem dos tokens
         if not expr.strip():
             raise ValueError("Expressão vazia")
 
@@ -73,6 +78,7 @@ class ExpressionEvaluator:
 
     @staticmethod
     def to_rpn(tokens):
+        # Algoritmo Shunting-yard: converte expressao infixa para RPN (notacao polaca inversa)
         output = []
         ops = []
         for token in tokens:
@@ -100,6 +106,7 @@ class ExpressionEvaluator:
 
     @staticmethod
     def _generate_and_run(machine, op_log, a: int, op: str, b: int) -> int:
+        # Gera programa URM para operacao binaria, carrega na maquina e executa
         n = 2
         program = URMGenerator.generate(op, n)
         if not program:
@@ -137,6 +144,7 @@ class ExpressionEvaluator:
 
     @staticmethod
     def _generate_and_run_factorial(machine, op_log, a: int) -> int:
+        # Gera programa URM para factorial e executa na maquina
         program = URMGenerator.generate("!", 1)
         if not program:
             return 0
@@ -165,6 +173,7 @@ class ExpressionEvaluator:
 
     @staticmethod
     def evaluate(expr: str, machine, log_func=print):
+        # Avalia uma expressao aritmetica usando geracao de codigo URM para cada sub-operacao
         log_func(f"Expressão original: {expr}")
 
         ExpressionEvaluator.validate(expr)

@@ -1,7 +1,9 @@
+# Gerador automatico de programas URM para operacoes aritmeticas
 class URMGenerator:
 
     @staticmethod
     def generate_sum(n: int) -> str:
+        # Gera codigo URM para somar n valores (R2 a R{n+1}), resultado em R1
         if n <= 0:
             return ""
         if n == 1:
@@ -14,25 +16,26 @@ class URMGenerator:
             lines.append(f"Z({tmp})    // R{tmp} = 0 (contador)")
             loop = len(lines) + 1
             end = loop + 4
-            lines.append(f"J({tmp},{reg},{end}) // se R{tmp}=R{reg}, fim")
+            lines.append(f"J({tmp},{reg},{end}) // se R{tmp}=R{reg}, fim do loop")
             lines.append(f"S(1)              // R1++")
             lines.append(f"S({tmp})            // R{tmp}++")
-            lines.append(f"J(1,1,{loop})  // volta ao loop")
+            lines.append(f"J(1,1,{loop})  // volta ao inicio do loop")
 
         return "\n".join(lines)
 
     @staticmethod
     def _add_mul_block(lines, op1_src, op2_src):
-        OUTER = 10
-        INNER = 11
+        # Adiciona bloco de multiplicacao de dois operandos (soma repetida)
+        OUTER = 10  # Registo contador externo
+        INNER = 11  # Registo contador interno
 
         lines.append("Z(1)   // R1 = 0 (resultado)")
         lines.append(f"Z({OUTER})   // R{OUTER}=0 (contador externo)")
         j1 = len(lines) + 1
-        lines.append(f"J({OUTER},{op2_src},{j1+8}) // if R{OUTER}==R{op2_src}, fim")
+        lines.append(f"J({OUTER},{op2_src},{j1+8}) // se R{OUTER}==R{op2_src}, fim")
         lines.append(f"Z({INNER})   // R{INNER}=0 (contador interno)")
         j2 = len(lines) + 1
-        lines.append(f"J({INNER},{op1_src},{j2+4}) // if R{INNER}==R{op1_src}, prox")
+        lines.append(f"J({INNER},{op1_src},{j2+4}) // se R{INNER}==R{op1_src}, prox")
         lines.append("S(1)   // R1++")
         lines.append(f"S({INNER})   // R{INNER}++")
         lines.append(f"J({INNER},{INNER},{j2}) // loop interno (volta ao check)")
@@ -41,6 +44,7 @@ class URMGenerator:
 
     @staticmethod
     def generate_mul(n: int) -> str:
+        # Gera codigo URM para multiplicar n valores
         if n <= 0:
             return ""
         if n == 1:
@@ -60,6 +64,7 @@ class URMGenerator:
 
     @staticmethod
     def generate_power() -> str:
+        # Gera codigo URM para potenciacao R1 = R2 ^ R3
         return """// R1 = R2 ^ R3 (R2 elevado a R3)
 Z(1)
 S(1)
@@ -81,6 +86,7 @@ J(4,4,4)"""
 
     @staticmethod
     def generate_fact() -> str:
+        # Gera codigo URM para factorial R1 = R2!
         return """// f(x) = x!  —  R2 como entrada, resultado em R1
 Z(3)
 S(3)
@@ -103,6 +109,7 @@ T(3,1)"""
 
     @staticmethod
     def generate_sub() -> str:
+        # Gera codigo URM para subtraccao truncada R1 = max(R1 - R2, 0)
         return """// monus(x,y) = max(x-y, 0)  —  R1 = R1 - R2 (truncado)
 Z(3)
 T(2,4)
@@ -117,6 +124,7 @@ Z(1)"""
 
     @staticmethod
     def generate_div() -> str:
+        # Gera codigo URM para divisao inteira R1 = R1 / R2
         return """// R1 = R1 / R2 (divisao inteira)
 // Algoritmo: subtraccao repetida por "corrida" de contadores
 Z(3)
@@ -140,6 +148,7 @@ T(3,1)"""
 
     @staticmethod
     def generate(operation: str, n: int) -> str:
+        # Ponto de entrada: gera programa URM para a operacao e numero de operandos
         op_map = {
             "+": URMGenerator.generate_sum,
             "×": URMGenerator.generate_mul,
@@ -158,8 +167,10 @@ T(3,1)"""
 
     @staticmethod
     def get_static_ops() -> tuple:
+        # Devolve operacoes com numero fixo de operandos
         return ("-", "÷", "^", "!")
 
     @staticmethod
     def get_dynamic_ops() -> tuple:
+        # Devolve operacoes com numero variavel de operandos
         return ("+", "×")

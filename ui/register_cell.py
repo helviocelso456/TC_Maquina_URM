@@ -4,6 +4,7 @@ from PyQt5.QtCore import Qt
 from config import C
 
 
+# Celula visual para um registo individual na interface
 class RegisterCell(QFrame):
 
     def __init__(self, index: int, parent=None):
@@ -15,10 +16,12 @@ class RegisterCell(QFrame):
         vl.setContentsMargins(4, 3, 4, 3)
         vl.setSpacing(0)
 
+        # Nome do registo (ex: R1, R2, ...)
         self.lbl_name = QLabel(f"R{index}")
         self.lbl_name.setAlignment(Qt.AlignCenter)
         self.lbl_name.setFont(QFont("Segoe UI", 9, QFont.Bold))
 
+        # Entrada numerica editavel para o valor do registo
         self.val_input = QLineEdit("0")
         self.val_input.setAlignment(Qt.AlignCenter)
         self.val_input.setFont(QFont("Consolas", 18, QFont.Bold))
@@ -27,19 +30,23 @@ class RegisterCell(QFrame):
         vl.addWidget(self.lbl_name)
         vl.addWidget(self.val_input)
 
+        # Aplica o estilo inicial (estado idle)
         self._apply("idle")
 
     def get_value(self) -> int:
+        # Le o valor actual do registo como inteiro
         try:
             return int(self.val_input.text())
         except ValueError:
             return 0
 
     def set_value(self, value: int, state: str = "idle"):
+        # Define o valor e o estado visual do registo
         self.val_input.setText(str(value))
         self._apply(state)
 
     def _apply(self, state: str):
+        # Aplica o estilo consoante o estado: idle, changed (alterado) ou active (activo)
         states = {
             "idle":    (C["surface2"],       C["border"],   C["text_dim"]),
             "changed": (C["warning"] + "22", C["warning"],  C["warning"]),

@@ -5,6 +5,7 @@ from config import C
 from ui.highlighter import URMHighlighter
 
 
+# Editor de texto especializado com realce sintatico para URM
 class URMEditor(QPlainTextEdit):
 
     def __init__(self, parent=None):
@@ -19,17 +20,21 @@ class URMEditor(QPlainTextEdit):
             "S(3)\n"
             "J(1,1,1)"
         )
+        # Aplica o realce sintatico ao documento do editor
         self._highlighter = URMHighlighter(self.document())
 
+        # Destaca a linha actual com uma cor de fundo suave
         self._line_color = QColor(C["blue"] + "18")
         self.cursorPositionChanged.connect(self._highlight_current_line)
         self._highlight_current_line()
 
     def insert_snippet(self, snippet: str):
+        # Insere uma instrucao pre-definida no editor
         self.insertPlainText(snippet + "\n")
         self.setFocus()
 
     def _highlight_current_line(self):
+        # Define a seleccao extra que pinta a linha actual do cursor
         sel = QTextEdit.ExtraSelection()
         sel.format.setBackground(self._line_color)
         sel.format.setProperty(QTextCharFormat.FullWidthSelection, True)
