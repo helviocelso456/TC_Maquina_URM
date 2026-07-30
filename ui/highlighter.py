@@ -7,6 +7,7 @@ from config import C, INSTR_COLOR
 class URMHighlighter(QSyntaxHighlighter):
 
     def __init__(self, document):
+        # Define padroes regex e formatos de cor para codigo URM
         super().__init__(document)
 
         def fmt(color, bold=False, italic=False):

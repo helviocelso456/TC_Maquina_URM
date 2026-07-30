@@ -8,6 +8,7 @@ from config import C
 class RegisterCell(QFrame):
 
     def __init__(self, index: int, parent=None):
+        # Cria celula visual com label e campo editavel para o registo
         super().__init__(parent)
         self.index = index
         self.setFixedSize(70, 62)

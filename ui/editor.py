@@ -9,6 +9,7 @@ from ui.highlighter import URMHighlighter
 class URMEditor(QPlainTextEdit):
 
     def __init__(self, parent=None):
+        # Configura o editor com fonte monospace, placeholder e realce
         super().__init__(parent)
         self.setFont(QFont("Consolas", 13))
         self.setTabStopDistance(28)

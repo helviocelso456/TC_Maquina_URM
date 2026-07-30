@@ -25,6 +25,7 @@ class MainWindow(QMainWindow):
 
         # Carrega o layout a partir do ficheiro .ui do Qt Designer
         loadUi("urm_interface.ui", self)
+        # Aplica o tema escuro global
         self.setStyleSheet(DARK_STYLESHEET)
 
         # Inicializacao dos componentes da interface
@@ -39,22 +40,19 @@ class MainWindow(QMainWindow):
         self._connect_examples()
         self._connect_controls()
 
-        # Estado da execucao automatica
         self.auto_timer = None
         self.auto_running = False
 
-        # Constroi o separador da calculadora
         self._build_calculator_tab()
+        self._build_operations_section()
         self._connect_calculator()
 
         self.statusBar().showMessage(
             "   Pronto — Carregue um exemplo ou escreva o seu programa URM."
         )
 
-    # ── Botoes de insercao de instrucoes ───────────────────────────
-
     def _connect_insert_buttons(self):
-        # Liga os botoes de atalho Z, S, T, J ao editor
+        # Liga botoes de insercao rapida de instrucoes ao editor
         self.btn_insert_z.clicked.connect(
             lambda: self.editor.insert_snippet(URMFunctions.Z())
         )
@@ -68,10 +66,8 @@ class MainWindow(QMainWindow):
             lambda: self.editor.insert_snippet(URMFunctions.J())
         )
 
-    # ── Substituicao de widgets carregados do UI ──────────────────
-
     def _replace_editor(self):
-        # Substitui o QPlainTextEdit do UI pelo URMEditor com realce sintatico
+        # Substitui o QPlainTextEdit do .ui pelo URMEditor com realce
         old = self.findChild(QPlainTextEdit, "editor")
         if not old:
             return
@@ -84,7 +80,7 @@ class MainWindow(QMainWindow):
         layout.insertWidget(idx, self.editor, 1)
 
     def _replace_register_frames(self):
-        # Substitui os QFrame placeholder pelos RegisterCell interactivos
+        # Substitui os QFrame placeholder por celulas RegisterCell
         layout = self.grp_registers_live.layout()
         self.reg_cells = {}
         for i in range(1, 9):
@@ -98,9 +94,8 @@ class MainWindow(QMainWindow):
             layout.insertWidget(idx, cell)
             self.reg_cells[i] = cell
 
-    # ── Grelha de exemplos ────────────────────────────────────────
-
     def _connect_examples(self):
+        # Inicializa botoes de exemplos e liga o botao de carregar
         self._selected_example_name = None
         self._example_buttons = {}
         self._build_example_buttons()
@@ -108,7 +103,7 @@ class MainWindow(QMainWindow):
         self._load_selected_example()
 
     def _build_example_buttons(self):
-        # Constroi uma grelha de botoes para todos os exemplos disponiveis
+        # Cria botoes de grelha para todos os exemplos URM pre-definidos
         if getattr(self, "_example_buttons_ready", False):
             return
 
@@ -130,7 +125,6 @@ class MainWindow(QMainWindow):
         buttons_layout.setColumnStretch(2, 1)
         buttons_layout.setColumnStretch(3, 1)
 
-        # Estilos para os botões do grid
         button_style = """
             QPushButton {
                 text-align: center;
@@ -159,14 +153,12 @@ class MainWindow(QMainWindow):
         cols_per_row = 4
 
         for example_name in EXAMPLES:
-            # Gera uma abreviação curta e identificável
             short_name = self._get_example_shorthand(example_name)
             
             button = QPushButton(short_name, self.tab_examples)
             button.setCursor(Qt.PointingHandCursor)
             button.setStyleSheet(button_style)
             
-            # Tooltip com nome completo + descrição
             full_tooltip = f"<b>{example_name}</b><br/>{EXAMPLES[example_name]['desc']}"
             button.setToolTip(full_tooltip)
             
@@ -195,12 +187,11 @@ class MainWindow(QMainWindow):
         self._example_buttons_widget = buttons_widget
 
     def _get_example_shorthand(self, example_name: str) -> str:
-        # Gera uma abreviação curta para cada exemplo na grelha de botoes
+        # Abreviatura de 3 letras para cada exemplo (usada nos botoes)
         import re
         clean_name = re.sub(r'\s*—\s*.*$', '', example_name)
         clean_name = re.sub(r'\s*\[.*\]$', '', clean_name)
         
-        # Casos especiais para nomes mais comuns
         special_cases = {
             "Soma": "SOM", "soma": "SOM", "f(x,y) = x + y": "SOM",
             "Multiplicação": "MUL", "multiplicação": "MUL", "f(x,y) = x * y": "MUL",
@@ -237,7 +228,7 @@ class MainWindow(QMainWindow):
         return "???"
 
     def _update_example_desc(self, example_name=None):
-        # Actualiza a descricao do exemplo seleccionado
+        # Actualiza a descricao do exemplo seleccionado na label
         if example_name is None:
             example_name = self._selected_example_name or next(iter(EXAMPLES))
 
@@ -259,7 +250,7 @@ class MainWindow(QMainWindow):
             self._select_example(next(iter(EXAMPLES)))
 
     def _load_example(self, example_name=None):
-        # Carrega o codigo do exemplo no editor
+        # Carrega o codigo do exemplo no editor e actualiza a tabela
         if example_name is None:
             example_name = self._selected_example_name or next(iter(EXAMPLES))
 
@@ -269,10 +260,8 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"   Exemplo carregado: {example_name}")
         self._refresh_program_table()
 
-    # ── Controlos de execucao (Run, Step, Stop, Reset) ────────────
-
     def _connect_controls(self):
-        # Liga os botoes de controlo de execucao
+        # Liga os botoes principais de execucao (run, step, stop, reset, limpar log)
         self.btn_run.clicked.connect(self._run_program)
         self.btn_step.clicked.connect(self._step_program)
         self.btn_stop.clicked.connect(self._stop_program)
@@ -280,7 +269,7 @@ class MainWindow(QMainWindow):
         self.btn_clear_log.clicked.connect(self._clear_log)
 
     def _load_current_program(self) -> bool:
-        # Carrega o programa do editor na maquina URM com os registos actuais
+        # Carrega o texto do editor na maquina e define os registos iniciais
         text = self.editor.toPlainText()
         if not text.strip():
             self._log("ERRO: Nenhum programa no editor.")
@@ -305,7 +294,7 @@ class MainWindow(QMainWindow):
         return True
 
     def _run_program(self):
-        # Inicia a execucao automatica do programa com um timer
+        # Inicia execucao automatica continua com temporizador
         if self.auto_running:
             return
         if not self._load_current_program():
@@ -318,7 +307,7 @@ class MainWindow(QMainWindow):
         self.auto_timer = self.startTimer(30)
 
     def timerEvent(self, event):
-        # Evento de timer: executa passos do programa em cada frame
+        # Evento do temporizador: executa varios passos por frame
         if not self.auto_running:
             return
         steps_this_frame = 0
@@ -344,7 +333,7 @@ class MainWindow(QMainWindow):
                     self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
 
     def _stop_auto_run(self):
-        # Para a execucao automatica e limpa o timer
+        # Para o temporizador e termina execucao automatica
         if self.auto_timer:
             self.killTimer(self.auto_timer)
             self.auto_timer = None
@@ -353,14 +342,14 @@ class MainWindow(QMainWindow):
         self._update_ui()
 
     def _stop_program(self):
-        # Interrompe o programa em execucao (pelo utilizador)
+        # Interrompe a execucao (manual ou automatica)
         if self.auto_running:
             self._log("--- Execucao interrompida pelo utilizador ---")
             self.statusBar().showMessage("   Execucao interrompida.")
         self._stop_auto_run()
 
     def _step_program(self):
-        # Executa uma instrucao de cada vez (modo passo-a-passo)
+        # Executa uma instrucao (passo-a-passo)
         if self.auto_running:
             return
         if self.machine.halted and self.machine.step_count > 0:
@@ -386,7 +375,7 @@ class MainWindow(QMainWindow):
                 self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
 
     def _reset_program(self):
-        # Reinicia a maquina e limpa todos os estados
+        # Reinicia a maquina, registos, tabela e log
         self._stop_auto_run()
         self.machine.reset()
         for i in range(1, 9):
@@ -400,7 +389,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage("   Simulador reiniciado. Pronto para novo programa.")
 
     def _apply_step_result(self, result):
-        # Aplica o resultado de um passo a interface (log, registos, realce)
+        # Aplica o resultado de um passo na interface (log, registos, tabela)
         pc = result["pc"]
         desc = result["description"]
 
@@ -422,7 +411,7 @@ class MainWindow(QMainWindow):
         self._update_stats(result)
 
     def _refresh_program_table(self):
-        # Actualiza a tabela de programa com as linhas do editor
+        # Reconstroi a tabela de programa com o codigo do editor
         self.prog_table.setRowCount(0)
         if not hasattr(self, "machine") or self.machine is None:
             return
@@ -461,20 +450,20 @@ class MainWindow(QMainWindow):
             row += 1
 
     def _highlight_program_line(self, pc: int):
-        # Realca a linha actual do programa na tabela
+        # Destaca a linha do programa correspondente ao PC actual
         self.prog_table.clearSelection()
         if pc and 1 <= pc <= self.prog_table.rowCount():
             self.prog_table.selectRow(pc - 1)
 
     def _update_ui(self):
-        # Actualiza os indicadores de estado da interface
+        # Actualiza labels de estado (PC, status, estatisticas)
         pc = self.machine.pc if not self.machine.halted else "FIM"
         self.lbl_pc.setText(f"PC: {pc}")
         self.lbl_status.setText("● Parado" if self.machine.halted or self.machine.step_count == 0 else "● Executando")
         self._update_stats()
 
     def _update_stats(self, result=None):
-        # Actualiza as estatisticas (passos, instrucao, R1)
+        # Actualiza as estatisticas de execucao (passos, instrucao, R1)
         self.lbl_stat_steps.setText(f"Passos: {self.machine.step_count}")
         if result:
             instr_text = self.machine.get_current_instruction_text() if not self.machine.halted else "—"
@@ -485,7 +474,7 @@ class MainWindow(QMainWindow):
         self.lbl_stat_r1.setText(f"Resultado (R1): {r1}")
 
     def _set_controls_running(self, running: bool):
-        # Activa/desactiva botoes durante a execucao
+        # Activa/desactiva botoes durante execucao para evitar conflitos
         self.btn_run.setEnabled(not running)
         self.btn_step.setEnabled(not running)
         self.btn_stop.setEnabled(running)
@@ -495,45 +484,24 @@ class MainWindow(QMainWindow):
         self.editor.setReadOnly(running)
 
     def _log(self, message: str):
-        # Adiciona uma mensagem ao log e faz scroll automatico
+        # Adiciona mensagem ao log e faz scroll automatico para o fim
         self.log_text.append(message)
         scrollbar = self.log_text.verticalScrollBar()
         scrollbar.setValue(scrollbar.maximum())
 
     def _clear_log(self):
-        # Limpa o log
+        # Limpa o conteudo do log
         self.log_text.clear()
         self._log("Log limpo.")
 
-    # ── Calculadora ───────────────────────────────────────────────────
-
     def _build_calculator_tab(self):
-        # Constroi o separador da calculadora que gera codigo URM a partir de expressoes
+        # Cria o separador da calculadora de expressoes na UI
         tab = QWidget()
         self.tab_widget.addTab(tab, "   Calculadora")
 
         root = QVBoxLayout(tab)
         root.setContentsMargins(12, 12, 12, 12)
         root.setSpacing(12)
-
-        header = QHBoxLayout()
-        header.setSpacing(10)
-
-        self.calc_op = QComboBox()
-        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!"])
-        self.calc_op.setMinimumWidth(70)
-        self.calc_op.setStyleSheet("font-size: 16px; font-weight: bold; padding: 4px;")
-        header.addWidget(QLabel("Operacao:"))
-
-        header.addWidget(QLabel("N. de valores:"))
-        self.calc_n = QSpinBox()
-        self.calc_n.setRange(1, 10)
-        self.calc_n.setValue(2)
-        self.calc_n.setMinimumWidth(60)
-        header.addWidget(self.calc_n)
-
-        header.addStretch()
-        root.addLayout(header)
 
         expr_row = QHBoxLayout()
         expr_row.setSpacing(10)
@@ -550,15 +518,6 @@ class MainWindow(QMainWindow):
         expr_row.addWidget(expr_label)
         expr_row.addWidget(self.calc_expr, 1)
         root.addLayout(expr_row)
-
-        self.calc_inputs_group = QGroupBox("VALORES DE ENTRADA")
-        self.calc_inputs_layout = QGridLayout()
-        self.calc_inputs_layout.setSpacing(6)
-        self.calc_inputs_group.setLayout(self.calc_inputs_layout)
-        root.addWidget(self.calc_inputs_group)
-
-        self.calc_inputs = []
-        self._rebuild_calc_inputs()
 
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
@@ -591,9 +550,10 @@ class MainWindow(QMainWindow):
         root.addLayout(btn_row)
 
         help_text = QLabel(
-            "Os valores serao armazenados em R2..R(N+1) e o resultado "
-            "aparecera em R1.\n"
-            "O programa URM gerado e carregado automaticamente no Editor."
+            "Escreva uma expressao aritmetica para gerar e executar "
+            "o programa URM correspondente.\n"
+            "O resultado aparece em R1 e o programa gerado "
+            "e carregado automaticamente no Editor."
         )
         help_text.setStyleSheet(f"color: {C['text_muted']}; font-size: 11px; padding: 4px 0;")
         help_text.setWordWrap(True)
@@ -601,15 +561,75 @@ class MainWindow(QMainWindow):
 
         root.addStretch()
 
+    def _build_operations_section(self):
+        # Cria a secao de configuracao de operacoes no separador exemplos
+        tab = self.tab_examples
+        layout = self.examples_tab_layout
+
+        group = QGroupBox("CONFIGURACAO DE OPERACAO")
+        group_layout = QVBoxLayout()
+        group_layout.setSpacing(8)
+        group.setLayout(group_layout)
+
+        op_row = QHBoxLayout()
+        op_row.setSpacing(10)
+        op_row.addWidget(QLabel("Operacao:"))
+        self.calc_op = QComboBox()
+        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!"])
+        self.calc_op.setMinimumWidth(70)
+        self.calc_op.setStyleSheet("font-size: 16px; font-weight: bold; padding: 4px;")
+        op_row.addWidget(self.calc_op)
+        op_row.addWidget(QLabel("N. de valores:"))
+        self.calc_n = QSpinBox()
+        self.calc_n.setRange(1, 10)
+        self.calc_n.setValue(2)
+        self.calc_n.setMinimumWidth(60)
+        op_row.addWidget(self.calc_n)
+        op_row.addStretch()
+        group_layout.addLayout(op_row)
+
+        self.calc_inputs_group = QGroupBox("VALORES DE ENTRADA")
+        self.calc_inputs_layout = QGridLayout()
+        self.calc_inputs_layout.setSpacing(6)
+        self.calc_inputs_group.setLayout(self.calc_inputs_layout)
+        group_layout.addWidget(self.calc_inputs_group)
+
+        self.calc_inputs = []
+        self._rebuild_calc_inputs()
+
+        gen_row = QHBoxLayout()
+        gen_row.setSpacing(10)
+        self.calc_gen_btn = QPushButton("Gerar Programa")
+        self.calc_gen_btn.setStyleSheet("""
+            QPushButton {
+                background-color: #3b82f6; color: #ffffff;
+                font-size: 13px; font-weight: bold;
+                padding: 8px 20px; border-radius: 6px;
+                border: none;
+            }
+            QPushButton:hover { background-color: #2563eb; }
+            QPushButton:pressed { background-color: #1d4ed8; }
+        """)
+        self.calc_gen_btn.setMinimumHeight(36)
+        gen_row.addWidget(self.calc_gen_btn)
+        gen_label = QLabel("Gera e carrega o programa URM para a operacao e valores indicados.")
+        gen_label.setStyleSheet(f"color: {C['text_muted']}; font-size: 11px;")
+        gen_label.setWordWrap(True)
+        gen_row.addWidget(gen_label, 1)
+        group_layout.addLayout(gen_row)
+
+        layout.insertWidget(0, group)
+
     def _connect_calculator(self):
-        # Liga os eventos da calculadora
+        # Liga eventos da calculadora e do gerador de operacoes
         self.calc_op.currentIndexChanged.connect(self._on_calc_op_changed)
         self.calc_n.valueChanged.connect(self._rebuild_calc_inputs)
         self.calc_btn.clicked.connect(self._calculate)
         self.calc_expr.returnPressed.connect(self._calculate)
+        self.calc_gen_btn.clicked.connect(self._generate_from_operation)
 
     def _on_calc_op_changed(self):
-        # Actualiza interface quando muda a operacao seleccionada
+        # Actualiza campos quando o operador da calculadora muda
         op = self.calc_op.currentText()
         dynamic_ops = URMGenerator.get_dynamic_ops()
         if op in dynamic_ops:
@@ -647,12 +667,13 @@ class MainWindow(QMainWindow):
             self.calc_inputs.append(spin)
 
     def _calculate(self):
-        # Executa o calculo da operacao ou expressao no separador calculadora
+        # Avalia a expressao escrita no campo da calculadora
         expr_text = self.calc_expr.text().strip()
         if expr_text:
             self._calculate_expression(expr_text)
-            return
 
+    def _generate_from_operation(self):
+        # Gera e executa programa URM para operacao e valores configurados
         op = self.calc_op.currentText()
         n = self.calc_n.value()
         spins = [self.calc_inputs[i] for i in range(1, len(self.calc_inputs), 2)]
@@ -667,7 +688,7 @@ class MainWindow(QMainWindow):
             return
 
         self.editor.setPlainText(program.strip())
-        self.statusBar().showMessage(f"   Calculadora: {n} valor(es) para operacao '{op}'")
+        self.statusBar().showMessage(f"   Operacao: {n} valor(es) para '{op}'")
 
         ok = self.machine.load_program(program)
         if not ok:
@@ -699,8 +720,7 @@ class MainWindow(QMainWindow):
             return
 
         r1 = self.machine.registers.get(1, 0)
-        self.calc_result.setText(str(r1))
-        self._log(f"--- Calculadora: {values}  {op}  = {r1}")
+        self._log(f"--- Operacao: {values}  {op}  = {r1}")
         self.statusBar().showMessage(f"   Resultado: {r1}")
 
         snapshot = dict(self.machine.registers)
@@ -733,10 +753,8 @@ class MainWindow(QMainWindow):
         self._log(f"═════════ RESULTADO: {result} ═════════")
         self.lbl_stat_tip.setText(f"● Resultado expressao = {result}")
 
-    # ── Estilos da interface ──────────────────────────────────────
-
     def _style_header(self):
-        # Aplica estilo ao cabecalho da janela
+        # Aplica estilo ao cabecalho, badge e labels laterais
         header = getattr(self, 'header_widget', None)
         if header is not None:
             header.setStyleSheet(
@@ -777,7 +795,7 @@ class MainWindow(QMainWindow):
                 """)
 
     def _style_insert_buttons(self):
-        # Aplica estilo colorido aos botoes de insercao Z, S, T, J
+        # Aplica estilo tematico aos botoes de insercao (Z, S, T, J)
         for name, color in [
             ("btn_insert_z", C["red"]),
             ("btn_insert_s", C["green"]),
@@ -808,7 +826,7 @@ class MainWindow(QMainWindow):
                 """)
 
     def _style_labels(self):
-        # Aplica estilo global a todos os labels e texto estatico
+        # Aplica estilo global a todas as labels da interface
         section = (
             f"color: {C['text_muted']}; font-size: 10px;"
             f"font-weight: bold; letter-spacing: 1px;"
@@ -857,7 +875,7 @@ class MainWindow(QMainWindow):
             )
 
     def _populate_reference(self):
-        # Preenche o separador de referencia com documentacao HTML das instrucoes URM
+        # Preenche o painel de referencia rapida com HTML formatado
         ref = getattr(self, "ref_text", None)
         if not ref:
             return

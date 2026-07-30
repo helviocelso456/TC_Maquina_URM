@@ -356,7 +356,7 @@ J(1,1,1)</string>
           </widget>
           <widget class="QWidget" name="tab_examples">
            <attribute name="title">
-            <string>   botoes</string>
+            <string>   Operações</string>
            </attribute>
            <layout class="QVBoxLayout" name="examples_tab_layout">
             <property name="spacing">
