@@ -17,6 +17,7 @@ from ui.editor import URMEditor
 from ui.register_cell import RegisterCell
 
 
+
 # Janela principal da aplicacao simuladora URM
 class MainWindow(QMainWindow):
 
@@ -30,10 +31,11 @@ class MainWindow(QMainWindow):
 
         # Inicializacao dos componentes da interface
         self._replace_editor()
-        self._replace_register_frames()
+        self._replace_register_frames(4)
         self._style_header()
         self._style_insert_buttons()
         self._style_labels()
+        self._style_log()
         self._populate_reference()
         self.machine = URMMachine()
         self._connect_insert_buttons()
@@ -42,6 +44,9 @@ class MainWindow(QMainWindow):
 
         self.auto_timer = None
         self.auto_running = False
+
+        # Expande a area de logs para ocupar mais espaco no splitter inferior
+        self.bottom_splitter.setSizes([300, 600])
 
         self._build_calculator_tab()
         self._build_operations_section()
@@ -79,20 +84,47 @@ class MainWindow(QMainWindow):
         self.editor = URMEditor(parent)
         layout.insertWidget(idx, self.editor, 1)
 
-    def _replace_register_frames(self):
-        # Substitui os QFrame placeholder por celulas RegisterCell
+    def _get_program_max_register(self) -> int:
+        # Descobre o maior indice de registo usado nas instrucoes carregadas
+        max_reg = 0
+        for op, args in getattr(self.machine, 'instructions', []):
+            for a in args:
+                if a > max_reg:
+                    max_reg = a
+        return max_reg
+
+    def _replace_register_frames(self, count: int = None):
+        # Cria celulas RegisterCell dinamicamente conforme o numero de registos
+        if count is None:
+            count = max(self._get_program_max_register(), 4)
+            if count > 16:
+                count = 16
+
         layout = self.grp_registers_live.layout()
+
+        # Remove celulas antigas (se houver)
+        if hasattr(self, 'reg_cells'):
+            for cell in self.reg_cells.values():
+                layout.removeWidget(cell)
+                cell.deleteLater()
+
         self.reg_cells = {}
-        for i in range(1, 9):
+
+        # Remove os QFrame placeholder originais (se ainda existirem)
+        for i in range(1, 17):
             ph = self.findChild(QFrame, f"reg_frame_{i}")
-            if not ph:
-                continue
-            idx = layout.indexOf(ph)
-            layout.removeWidget(ph)
-            ph.deleteLater()
+            if ph:
+                layout.removeWidget(ph)
+                ph.deleteLater()
+
+        # Cria novas celulas para R1 ate R{count}
+        for i in range(1, count + 1):
             cell = RegisterCell(i, self.grp_registers_live)
-            layout.insertWidget(idx, cell)
+            layout.insertWidget(i - 1, cell)
             self.reg_cells[i] = cell
+
+        # Atualiza o titulo do grupo
+        self.grp_registers_live.setTitle(f"REGISTOS (R1 — R{count})")
 
     def _connect_examples(self):
         # Inicializa botoes de exemplos e liga o botao de carregar
@@ -200,7 +232,7 @@ class MainWindow(QMainWindow):
             "Factorial": "FAT", "fatorial": "FAT", "f(x) = x!": "FAT",
             "Potenciação": "POT", "potência": "POT", "f(x,y) = x ^ y": "POT",
             "Fibonacci": "FIB", "fib(x)": "FIB",
-            "Máximo": "MAX", "max": "MAX", "max(x,y)": "MAX",
+            "Máximo": "MAX", "max": "MAX", "max(x,y)": "MAX", "máximo": "MAX",
             "Primalidade": "PRI", "primo": "PRI", "primo(x)": "PRI",
             "Igualdade": "IGU", "igual": "IGU", "igual(x,y)": "IGU",
             "Menor": "MEN", "menor": "MEN", "menor(x,y)": "MEN",
@@ -258,6 +290,9 @@ class MainWindow(QMainWindow):
         if info and info["code"]:
             self.editor.setPlainText(info["code"].strip())
             self.statusBar().showMessage(f"   Exemplo carregado: {example_name}")
+        # Carrega na maquina e actualiza registos
+        self.machine.load_program(self.editor.toPlainText())
+        self._replace_register_frames()
         self._refresh_program_table()
 
     def _connect_controls(self):
@@ -282,10 +317,22 @@ class MainWindow(QMainWindow):
             self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
             return False
 
+        # Preserva valores actuais das celulas antes de reconstruir o painel
+        old_vals = {}
+        if hasattr(self, 'reg_cells'):
+            for i, cell in self.reg_cells.items():
+                old_vals[i] = cell.get_value()
+
+        # Actualiza o painel de registos conforme o programa carregado
+        self._replace_register_frames()
+
+        # Restaura os valores e usa-os como registos iniciais
         init_regs = {}
-        for i in range(1, 9):
+        for i in range(1, self._get_program_max_register() + 1):
             if i in self.reg_cells:
-                init_regs[i] = self.reg_cells[i].get_value()
+                val = old_vals.get(i, 0)
+                self.reg_cells[i].set_value(val, "idle")
+                init_regs[i] = val
         self.machine.set_initial_registers(init_regs)
 
         self._refresh_program_table()
@@ -378,7 +425,8 @@ class MainWindow(QMainWindow):
         # Reinicia a maquina, registos, tabela e log
         self._stop_auto_run()
         self.machine.reset()
-        for i in range(1, 9):
+        self._replace_register_frames(4)
+        for i in range(1, 5):
             if i in self.reg_cells:
                 self.reg_cells[i].set_value(0, "idle")
         self._refresh_program_table()
@@ -394,14 +442,15 @@ class MainWindow(QMainWindow):
         desc = result["description"]
 
         snapshot = self.machine.get_registers_snapshot()
+        max_r = self._get_program_max_register()
         regs_str = "  |  " + " ".join(
-            f"R{i}={snapshot.get(i, 0)}" for i in range(1, 9)
+            f"R{i}={snapshot.get(i, 0)}" for i in range(1, max_r + 1)
             if snapshot.get(i, 0) != 0 or result["registers_before"].get(i, 0) != 0
-        ) if any(snapshot.get(i, 0) != 0 or result["registers_before"].get(i, 0) != 0 for i in range(1, 9)) else ""
+        ) if any(snapshot.get(i, 0) != 0 or result["registers_before"].get(i, 0) != 0 for i in range(1, max_r + 1)) else ""
 
         self._log(f"[{result['step']}] {desc} (PC → {pc}){regs_str}")
 
-        for i in range(1, 9):
+        for i in range(1, max_r + 1):
             if i in self.reg_cells:
                 val = snapshot.get(i, 0)
                 state = "changed" if result["changed_reg"] == i else "idle"
@@ -522,16 +571,16 @@ class MainWindow(QMainWindow):
         btn_row = QHBoxLayout()
         btn_row.setSpacing(10)
 
-        self.calc_btn = QPushButton("Calcular")
+        self.calc_btn = QPushButton("Gerar Código")
         self.calc_btn.setStyleSheet("""
             QPushButton {
-                background-color: #3ff180; color: #052e16;
+                background-color: #3b82f6; color: #ffffff;
                 font-size: 14px; font-weight: bold;
                 padding: 10px 30px; border-radius: 6px;
                 border: none;
             }
-            QPushButton:hover { background-color: #22c55e; }
-            QPushButton:pressed { background-color: #16a34a; }
+            QPushButton:hover { background-color: #2563eb; }
+            QPushButton:pressed { background-color: #1d4ed8; }
         """)
         self.calc_btn.setMinimumHeight(42)
         btn_row.addWidget(self.calc_btn)
@@ -540,7 +589,7 @@ class MainWindow(QMainWindow):
         self.calc_result.setReadOnly(True)
         self.calc_result.setStyleSheet("""
             font-size: 22px; font-weight: bold; padding: 6px 14px;
-            background-color: #17202c; border: 2px solid #3ff180;
+            background-color: #17202c; border: 2px solid #3b82f6;
             border-radius: 6px; color: #e5e7eb;
         """)
         self.calc_result.setMinimumHeight(42)
@@ -550,10 +599,10 @@ class MainWindow(QMainWindow):
         root.addLayout(btn_row)
 
         help_text = QLabel(
-            "Escreva uma expressao aritmetica para gerar e executar "
-            "o programa URM correspondente.\n"
-            "O resultado aparece em R1 e o programa gerado "
-            "e carregado automaticamente no Editor."
+            "Escreva uma expressao aritmetica. O resultado e calculado "
+            "passo a passo e o codigo URM gerado aparece no log.\n"
+            "O ultimo programa URM e carregado no Editor. "
+            "Pode ajustar os registos e premir 'Executar' para repetir."
         )
         help_text.setStyleSheet(f"color: {C['text_muted']}; font-size: 11px; padding: 4px 0;")
         help_text.setWordWrap(True)
@@ -575,7 +624,7 @@ class MainWindow(QMainWindow):
         op_row.setSpacing(10)
         op_row.addWidget(QLabel("Operacao:"))
         self.calc_op = QComboBox()
-        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!"])
+        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!", "fibonacci", "raiz", "máximo", "mdc", "igual", "menor", "primo", "quad", "par", "media", "soma3"])
         self.calc_op.setMinimumWidth(70)
         self.calc_op.setStyleSheet("font-size: 16px; font-weight: bold; padding: 4px;")
         op_row.addWidget(self.calc_op)
@@ -612,7 +661,7 @@ class MainWindow(QMainWindow):
         """)
         self.calc_gen_btn.setMinimumHeight(36)
         gen_row.addWidget(self.calc_gen_btn)
-        gen_label = QLabel("Gera e carrega o programa URM para a operacao e valores indicados.")
+        gen_label = QLabel("Gera o programa URM e carrega no Editor. Depois prima Executar ou Passo a Passo.")
         gen_label.setStyleSheet(f"color: {C['text_muted']}; font-size: 11px;")
         gen_label.setWordWrap(True)
         gen_row.addWidget(gen_label, 1)
@@ -635,11 +684,14 @@ class MainWindow(QMainWindow):
         if op in dynamic_ops:
             self.calc_n.setEnabled(True)
         else:
-            if op == "!":
+            self.calc_n.setEnabled(False)
+            # Operacoes unarias: 1 valor
+            if op in ("!", "fibonacci", "raiz", "primo", "quad", "par"):
                 self.calc_n.setValue(1)
+            elif op == "soma3":
+                self.calc_n.setValue(3)
             else:
                 self.calc_n.setValue(2)
-            self.calc_n.setEnabled(False)
         self._rebuild_calc_inputs()
 
     def _rebuild_calc_inputs(self):
@@ -667,10 +719,48 @@ class MainWindow(QMainWindow):
             self.calc_inputs.append(spin)
 
     def _calculate(self):
-        # Avalia a expressao escrita no campo da calculadora
+        # Gera codigo URM para a expressao e carrega no editor (sem executar)
         expr_text = self.calc_expr.text().strip()
         if expr_text:
-            self._calculate_expression(expr_text)
+            self._generate_expression_code(expr_text)
+
+    def _generate_expression_code(self, expr: str):
+        # Avalia a expressao passo a passo e mostra o codigo URM gerado no log
+        self._log(f"═════════ EXPRESSÃO: {expr} ═════════")
+        logs = []
+        try:
+            result = ExpressionEvaluator.evaluate(expr, self.machine, log_func=lambda msg: logs.append(msg))
+        except Exception as e:
+            self._log(f"ERRO na expressao: {e}")
+            self.statusBar().showMessage(f"   ERRO: {e}")
+            return
+
+        for msg in logs:
+            self._log(msg)
+
+        self.calc_result.setText(str(result))
+        self._log(f"--- RESULTADO: {expr} = {result}")
+        self.statusBar().showMessage(f"   Resultado: {result}")
+
+        # Carrega o ultimo programa gerado no editor e na maquina
+        prog = getattr(self.machine, '_last_urm_program', None)
+        if prog:
+            self.editor.setPlainText(prog.strip())
+            self.machine.load_program(prog)
+
+        # Define registos iniciais a partir do estado usado na ultima operacao
+        init_regs = getattr(self.machine, '_last_initial_registers', {})
+        if init_regs:
+            self.machine.set_initial_registers(init_regs)
+
+        # Actualiza painel de registos conforme o programa
+        self._replace_register_frames()
+
+        # Mostra os registos com os valores iniciais correctos
+        max_reg = self._get_program_max_register()
+        for i in range(1, max_reg + 1):
+            if i in self.reg_cells:
+                self.reg_cells[i].set_value(init_regs.get(i, 0), "idle")
 
     def _generate_from_operation(self):
         # Gera e executa programa URM para operacao e valores configurados
@@ -695,6 +785,9 @@ class MainWindow(QMainWindow):
             self._log(f"ERRO ao carregar programa: {self.machine.error}")
             return
 
+        # Actualiza o painel de registos conforme o programa gerado
+        self._replace_register_frames()
+
         init_regs = {}
         reg_map = {
             "+": lambda i: i + 2,
@@ -703,55 +796,32 @@ class MainWindow(QMainWindow):
             "÷": lambda i: i + 1,
             "^": lambda i: i + 2,
             "!": lambda i: 1,
+            "fibonacci": lambda i: 1,
+            "raiz": lambda i: 1,
+            "máximo": lambda i: i + 1,
+            "mdc": lambda i: i + 1,
+            "igual": lambda i: i + 1,
+            "menor": lambda i: i + 1,
+            "primo": lambda i: 1,
+            "quad": lambda i: 1,
+            "par": lambda i: 1,
+            "media": lambda i: i + 1,
+            "soma3": lambda i: i + 1,
         }
         mapper = reg_map.get(op, lambda i: i + 2)
         for i, val in enumerate(values):
             init_regs[mapper(i)] = val
 
         self.machine.set_initial_registers(init_regs)
+        self._update_ui()
         self._refresh_program_table()
 
-        results = self.machine.run_until_halt(10000)
-        if self.machine.error:
-            self._log(f"ERRO: {self.machine.error}")
-            self.statusBar().showMessage(f"   ERRO: {self.machine.error}")
-            self.machine.reset()
-            self._update_ui()
-            return
-
-        r1 = self.machine.registers.get(1, 0)
-        self._log(f"--- Operacao: {values}  {op}  = {r1}")
-        self.statusBar().showMessage(f"   Resultado: {r1}")
-
-        snapshot = dict(self.machine.registers)
-        self.machine.reset()
-        self._update_ui()
-        self._log("Programa gerado e executado com sucesso.")
-
-        for i in range(1, 9):
-            if i in self.reg_cells:
-                self.reg_cells[i].set_value(snapshot.get(i, 0), "idle")
-        self.lbl_stat_tip.setText(f"● Resultado (R1) = {r1}")
-
-    def _calculate_expression(self, expr: str):
-        # Avalia uma expressao aritmetica completa usando geracao de codigo URM
-        self._log(f"═════════ EXPRESSÃO: {expr} ═════════")
-
-        logs = []
-        try:
-            result = ExpressionEvaluator.evaluate(expr, self.machine, log_func=lambda msg: logs.append(msg))
-        except Exception as e:
-            self._log(f"ERRO na expressao: {e}")
-            self.statusBar().showMessage(f"   ERRO: {e}")
-            return
-
-        for msg in logs:
-            self._log(msg)
-
-        self.calc_result.setText(str(result))
-        self.statusBar().showMessage(f"   Resultado: {result}")
-        self._log(f"═════════ RESULTADO: {result} ═════════")
-        self.lbl_stat_tip.setText(f"● Resultado expressao = {result}")
+        regs_info = ", ".join(f"R{k}={v}" for k, v in sorted(init_regs.items()))
+        self._log(f"--- Programa gerado para: {values}  {op}")
+        self._log(f"--- Registos iniciais: {regs_info}")
+        self._log("--- Prima 'Executar' ou 'Passo a Passo' para executar.")
+        self.statusBar().showMessage(f"   Programa URM gerado para '{op}' — prima Executar")
+        self.lbl_stat_tip.setText(f"● Programa carregado — prima Executar")
 
     def _style_header(self):
         # Aplica estilo ao cabecalho, badge e labels laterais
@@ -824,6 +894,23 @@ class MainWindow(QMainWindow):
                         background: {color}44;
                     }}
                 """)
+
+    def _style_log(self):
+        # Aplica estilo destacado ao painel de logs
+        self.log_text.setStyleSheet(f"""
+            background-color: #0a0e14;
+            color: #e5e7eb;
+            border: 2px solid {C['blue']}55;
+            border-radius: 6px;
+            padding: 8px;
+            font-family: 'Consolas', 'Courier New', monospace;
+            font-size: 12px;
+            selection-background-color: {C['blue']}55;
+        """)
+        self.lbl_log_title.setStyleSheet(
+            f"color: {C['blue']}; font-size: 11px;"
+            f"font-weight: bold; letter-spacing: 1px;"
+        )
 
     def _style_labels(self):
         # Aplica estilo global a todas as labels da interface

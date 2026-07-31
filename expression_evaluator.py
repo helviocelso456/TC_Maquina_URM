@@ -139,6 +139,10 @@ class ExpressionEvaluator:
         result = machine.registers.get(1, 0)
         op_log(f"  Passos executados: {machine.step_count}")
         op_log(f"  Resultado intermédio: {result}")
+        # Guarda o ultimo programa, registos (final) e registos iniciais antes de resetar
+        machine._last_urm_program = program
+        machine._last_registers = dict(machine.registers)
+        machine._last_initial_registers = dict(init_regs)
         machine.reset()
         return result
 
@@ -168,6 +172,10 @@ class ExpressionEvaluator:
         result = machine.registers.get(1, 0)
         op_log(f"  Passos executados: {machine.step_count}")
         op_log(f"  Resultado intermédio: {result}")
+        # Guarda o ultimo programa, registos (final) e registos iniciais antes de resetar
+        machine._last_urm_program = program
+        machine._last_registers = dict(machine.registers)
+        machine._last_initial_registers = {1: a}
         machine.reset()
         return result
 

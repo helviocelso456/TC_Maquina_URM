@@ -147,6 +147,220 @@ J(5,5,3)
 T(3,1)"""
 
     @staticmethod
+    def generate_fib() -> str:
+        # Gera codigo URM para fibonacci: R1 = fib(R1)
+        return """// fib(x) — R1 como entrada e saida
+Z(3)
+Z(4)
+S(4)
+Z(5)
+J(5,1,12)
+Z(6)
+Z(7)
+S(7)
+J(7,3,10)
+S(6)
+S(7)
+J(1,1,7)
+T(4,3)
+T(6,4)
+S(5)
+J(1,1,5)
+T(3,1)"""
+
+    @staticmethod
+    def generate_sqrt() -> str:
+        # Gera codigo URM para raiz quadrada inteira: R1 = floor(sqrt(R1))
+        return """// raiz_quadrada(x) = floor(sqrt(x)) — R1 entrada e saida
+Z(3)
+Z(4)
+S(5)
+T(4,6)
+Z(7)
+J(7,5,10)
+S(6)
+S(7)
+J(1,1,6)
+Z(7)
+J(7,6,15)
+J(7,1,20)
+S(7)
+J(1,1,11)
+T(6,4)
+S(3)
+S(5)
+S(5)
+J(1,1,4)
+T(3,1)"""
+
+    @staticmethod
+    def generate_max() -> str:
+        # Gera codigo URM para maximo: R1 = max(R1, R2)
+        return """// max(x,y) — R1 = max(R1, R2)
+T(1,4)
+T(2,5)
+J(4,2,8)
+J(5,1,10)
+S(4)
+S(5)
+J(1,1,3)
+T(2,1)
+J(1,1,10)"""
+
+    @staticmethod
+    def generate_gcd() -> str:
+        # Gera codigo URM para MDC (Algoritmo de Euclides): R1 = mdc(R1, R2)
+        return """// mdc(x,y) — Algoritmo de Euclides
+J(1,2,12)
+J(1,2,5)
+Z(3)
+T(2,4)
+T(1,2)
+T(4,1)
+J(1,1,1)
+Z(3)
+T(1,4)
+T(2,1)
+T(4,2)
+J(1,1,1)
+T(1,3)"""
+
+    @staticmethod
+    def generate_eq() -> str:
+        # Gera codigo URM para igualdade: R1 = 1 se R1 == R2, 0 caso contrario
+        return """// igual(x,y) — R1 = 1 se x==y, 0 caso contrario
+Z(3)
+J(1,2,5)
+J(3,3,7)
+S(3)
+J(1,1,1)"""
+
+    @staticmethod
+    def generate_lt() -> str:
+        # Gera codigo URM para menor que: R1 = 1 se R1 < R2, 0 caso contrario
+        return """// menor(x,y) — R1 = 1 se x<y, 0 caso contrario
+Z(3)
+T(2,4)
+Z(5)
+J(4,5,9)
+S(3)
+S(5)
+J(1,1,5)
+Z(3)
+S(3)
+J(3,4,11)
+Z(3)
+J(1,1,1)"""
+
+    @staticmethod
+    def generate_prime() -> str:
+        # Gera codigo URM para primalidade: R1 = 1 se primo, 0 caso contrario
+        return """// primo(x) — R1 = 1 se primo, 0 caso contrario
+Z(3)
+J(1,3,18)
+J(1,3,18)
+Z(4)
+S(4)
+Z(5)
+S(5)
+J(5,1,16)
+Z(6)
+Z(7)
+J(7,4,14)
+Z(8)
+J(8,5,12)
+S(6)
+S(8)
+J(1,1,8)
+J(6,1,16)
+S(7)
+J(1,1,7)
+S(5)
+J(1,1,6)
+S(3)
+J(1,1,1)"""
+
+    @staticmethod
+    def generate_square() -> str:
+        # Gera codigo URM para quadrado: R1 = R1^2
+        return """// quadrado(x) = x^2 — R1 entrada e saida
+Z(3)
+Z(4)
+J(3,1,12)
+T(1,5)
+Z(6)
+J(5,6,10)
+S(4)
+S(6)
+J(1,1,6)
+S(3)
+J(1,1,3)
+T(4,1)"""
+
+    @staticmethod
+    def generate_parity() -> str:
+        # Gera codigo URM para par/impar: R1 = 0 se par, 1 se impar
+        return """// par_impar(x) — R1 = 0 se par, 1 se impar
+Z(4)
+J(4,1,8)
+S(5)
+J(5,1,10)
+S(4)
+S(4)
+J(1,1,2)
+Z(1)
+J(1,1,12)
+Z(1)
+S(1)"""
+
+    @staticmethod
+    def generate_media() -> str:
+        # Gera codigo URM para media inteira: R1 = floor((R1 + R2) / 2)
+        return """// media(x,y) = floor((x+y)/2) — R1, R2 entrada, R1 saida
+Z(3)
+J(3,2,6)
+S(1)
+S(3)
+J(1,1,2)
+Z(2)
+S(2)
+S(2)
+Z(3)
+Z(5)
+J(5,2,15)
+J(5,1,27)
+S(5)
+J(1,1,11)
+Z(5)
+T(2,6)
+J(6,1,22)
+J(5,1,25)
+S(5)
+S(6)
+J(1,1,17)
+T(5,1)
+S(3)
+J(1,1,10)
+Z(1)
+J(1,1,23)
+T(3,1)"""
+
+    @staticmethod
+    def generate_soma3() -> str:
+        # Gera codigo URM para soma de 3 valores: R1 = R1 + R2 + R3
+        return """// soma3(x,y,z) = x + y + z — R1, R2, R3 entrada, R1 saida
+Z(4)
+J(4,2,6)
+S(1)
+S(4)
+J(1,1,2)
+Z(4)
+J(4,3,11)
+S(1)
+S(4)
+J(1,1,7)"""
+
+    @staticmethod
     def generate(operation: str, n: int) -> str:
         # Ponto de entrada: gera programa URM para a operacao e numero de operandos
         op_map = {
@@ -158,6 +372,17 @@ T(3,1)"""
             "÷": URMGenerator.generate_div,
             "^": URMGenerator.generate_power,
             "!": URMGenerator.generate_fact,
+            "fibonacci": URMGenerator.generate_fib,
+            "raiz": URMGenerator.generate_sqrt,
+            "máximo": URMGenerator.generate_max,
+            "mdc": URMGenerator.generate_gcd,
+            "igual": URMGenerator.generate_eq,
+            "menor": URMGenerator.generate_lt,
+            "primo": URMGenerator.generate_prime,
+            "quad": URMGenerator.generate_square,
+            "par": URMGenerator.generate_parity,
+            "media": URMGenerator.generate_media,
+            "soma3": URMGenerator.generate_soma3,
         }
         if operation in op_map:
             return op_map[operation](n)
@@ -168,7 +393,7 @@ T(3,1)"""
     @staticmethod
     def get_static_ops() -> tuple:
         # Devolve operacoes com numero fixo de operandos
-        return ("-", "÷", "^", "!")
+        return ("-", "÷", "^", "!", "fibonacci", "raiz", "máximo", "mdc", "igual", "menor", "primo", "quad", "par", "media", "soma3")
 
     @staticmethod
     def get_dynamic_ops() -> tuple:
