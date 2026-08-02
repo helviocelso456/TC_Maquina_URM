@@ -1,25 +1,30 @@
 import re
 
 
+# Simulador da Maquina de Registo Ilimitado (URM)
 class URMMachine:
 
     def __init__(self):
+        # Inicializa a maquina no estado resetado
         self.reset()
 
     def reset(self):
-        self.instructions = []
-        self.raw_lines = []
-        self.registers = {}
-        self.pc = 1
-        self.step_count = 0
-        self.halted = False
-        self.error = None
+        # Reinicia todos os estados da maquina para os valores padrao
+        self.instructions = []  # Lista de instrucoes parseadas
+        self.raw_lines = []     # Linhas de codigo originais (para mostrar na UI)
+        self.registers = {}     # Dicionario de registos: indice -> valor
+        self.pc = 1             # Program Counter (ponteiro de instrucao)
+        self.step_count = 0     # Contador de passos executados
+        self.halted = False     # Flag de terminacao
+        self.error = None       # Mensagem de erro, se houver
 
     def load_program(self, text: str):
+        # Carrega um programa a partir de uma string de texto
         self.reset()
         self.raw_lines = text.splitlines()
         for line in self.raw_lines:
             line = line.strip()
+            # Remove comentarios (// ou #)
             comment_pos = -1
             for marker in ("//", "#"):
                 p = line.find(marker)
@@ -38,6 +43,7 @@ class URMMachine:
         return True
 
     def _parse_instruction(self, line: str):
+        # Converte uma linha de texto numa tupla (opcode, args) estruturada
         m = re.match(r'^\s*([ZSTJ])\s*\(\s*(\d+)\s*(?:,\s*(\d+)\s*(?:,\s*(\d+)\s*)?)?\)\s*$', line, re.IGNORECASE)
         if not m:
             return None
@@ -60,16 +66,20 @@ class URMMachine:
         return None
 
     def _get_reg(self, idx: int) -> int:
+        # Le o valor de um registo (devolve 0 se nunca foi definido)
         return self.registers.get(idx, 0)
 
     def _set_reg(self, idx: int, val: int):
+        # Define o valor de um registo
         self.registers[idx] = val
 
     def set_initial_registers(self, values: dict):
+        # Define valores iniciais para registos especificos
         for k, v in values.items():
             self.registers[k] = v
 
     def step(self) -> dict:
+        # Executa uma instrucao e devolve informacao detalhada sobre o estado
         if self.halted or self.error:
             return None
 
@@ -116,6 +126,7 @@ class URMMachine:
                 self.pc += 1
                 description = f"J({m},{n},{q})  —  R{m}!=R{n}, continua"
 
+        # Se PC saiu do intervalo valido, o programa termina
         if self.pc < 1 or self.pc > len(self.instructions):
             self.halted = True
             description += f"  [FIM DO PROGRAMA: PC={self.pc} fora de 1..{len(self.instructions)}]"
@@ -131,7 +142,8 @@ class URMMachine:
             "description": description,
         }
 
-    def run_until_halt(self, max_steps=10000):
+    def run_until_halt(self, max_steps=100):
+        # Executa o programa ate terminar ou atingir o limite de passos
         results = []
         while not self.halted and self.error is None and self.step_count < max_steps:
             r = self.step()
@@ -142,9 +154,11 @@ class URMMachine:
         return results
 
     def get_registers_snapshot(self) -> dict:
+        # Devolve uma copia do estado actual de todos os registos
         return dict(self.registers)
 
     def get_current_instruction_text(self) -> str:
+        # Devolve o texto da instrucao actual para mostrar na UI
         if not self.instructions or self.halted:
             return "—"
         idx = self.pc - 1

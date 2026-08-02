@@ -356,7 +356,7 @@ J(1,1,1)</string>
           </widget>
           <widget class="QWidget" name="tab_examples">
            <attribute name="title">
-            <string>   exemplo</string>
+            <string>   Operações</string>
            </attribute>
            <layout class="QVBoxLayout" name="examples_tab_layout">
             <property name="spacing">
@@ -407,6 +407,41 @@ J(1,1,1)</string>
               <item>
                <property name="text">
                 <string>f(x) = x + 1  —  Sucessor</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x,y) = x ^ y  —  Potenciação</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>f(x,y) = x / y  —  Divisao Inteira</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>mdc(x,y)  —  Maximo Divisor Comum</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>fib(x)  —  Fibonacci</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>igual(x,y)  —  Igualdade</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>menor(x,y)  —  Menor Que</string>
+               </property>
+              </item>
+              <item>
+               <property name="text">
+                <string>primo(x)  —  Primalidade</string>
                </property>
               </item>
               <item>
@@ -473,110 +508,6 @@ J(1,1,1)</string>
             </item>
            </layout>
           </widget>
-         </widget>
-        </item>
-        <item>
-         <widget class="QGroupBox" name="grp_registers_init">
-          <property name="title">
-           <string>VALORES INICIAIS DOS REGISTOS</string>
-          </property>
-          <layout class="QGridLayout" name="reg_init_grid">
-           <property name="contentsMargins" stdset="0">
-            <rect>
-             <x>10</x>
-             <y>10</y>
-             <width>0</width>
-             <height>0</height>
-            </rect>
-           </property>
-           <property name="spacing">
-            <number>6</number>
-           </property>
-           <item row="0" column="0">
-            <widget class="QLabel" name="lbl_r1">
-             <property name="text">
-              <string>R1</string>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="1">
-            <widget class="QSpinBox" name="spin_r1">
-             <property name="maximum">
-              <number>9999999</number>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="2">
-            <widget class="QLabel" name="lbl_r2">
-             <property name="text">
-              <string>R2</string>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="3">
-            <widget class="QSpinBox" name="spin_r2">
-             <property name="maximum">
-              <number>9999999</number>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="4">
-            <widget class="QLabel" name="lbl_r3">
-             <property name="text">
-              <string>R3</string>
-             </property>
-            </widget>
-           </item>
-           <item row="0" column="5">
-            <widget class="QSpinBox" name="spin_r3">
-             <property name="maximum">
-              <number>9999999</number>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="0">
-            <widget class="QLabel" name="lbl_r4">
-             <property name="text">
-              <string>R4</string>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="1">
-            <widget class="QSpinBox" name="spin_r4">
-             <property name="maximum">
-              <number>9999999</number>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="2">
-            <widget class="QLabel" name="lbl_r5">
-             <property name="text">
-              <string>R5</string>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="3">
-            <widget class="QSpinBox" name="spin_r5">
-             <property name="maximum">
-              <number>9999999</number>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="4">
-            <widget class="QLabel" name="lbl_r6">
-             <property name="text">
-              <string>R6</string>
-             </property>
-            </widget>
-           </item>
-           <item row="1" column="5">
-            <widget class="QSpinBox" name="spin_r6">
-             <property name="maximum">
-              <number>9999999</number>
-             </property>
-            </widget>
-           </item>
-          </layout>
          </widget>
         </item>
         <item>
