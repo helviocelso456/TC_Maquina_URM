@@ -218,6 +218,12 @@ class MainWindow(QMainWindow):
         self._example_scroll_area = scroll_area
         self._example_buttons_widget = buttons_widget
 
+        # Botões de exemplo/operação antigos — substituídos pelo select
+        # (calc_op) em "CONFIGURACAO DE OPERACAO". Mantidos no código
+        # (não removidos) apenas ocultos, para não quebrar _select_example
+        # nem o carregamento inicial do editor.
+        scroll_area.hide()
+
     def _get_example_shorthand(self, example_name: str) -> str:
         # Abreviatura de 3 letras para cada exemplo (usada nos botoes)
         import re
@@ -624,7 +630,7 @@ class MainWindow(QMainWindow):
         op_row.setSpacing(10)
         op_row.addWidget(QLabel("Operacao:"))
         self.calc_op = QComboBox()
-        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!", "fibonacci", "raiz", "máximo", "mdc", "igual", "menor", "primo", "quad", "par", "media", "soma3"])
+        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!", "fibonacci", "raiz", "par"])
         self.calc_op.setMinimumWidth(70)
         self.calc_op.setStyleSheet("font-size: 16px; font-weight: bold; padding: 4px;")
         op_row.addWidget(self.calc_op)
