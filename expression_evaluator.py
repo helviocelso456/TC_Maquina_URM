@@ -2,28 +2,64 @@ import re
 from program_generator import URMGenerator
 
 
+# ============================================================================
+# AVALIADOR DE EXPRESSOES ARITMETICAS
+#
+# CONCEITO CENTRAL — "a maquina e o meio, nao o fim":
+#   Em vez de calcular a expressao directamente com o Python, este modulo gera
+#   e executa UM programa URM para CADA operacao binaria (ou fatorial) que
+#   aparece na expressao. O resultado intermédio de cada sub-operacao e depois
+#   combinado na avaliacao geral. Ou seja, a expressao "2+3×4" e avaliada
+#   executando programas URM reais para o "3×4" e depois para o "2+12".
+#
+# FLUXO DE AVALIACAO (3 passos):
+#   1. tokenize -> converte a string numa lista de tokens (numeros e operadores)
+#   2. validate -> verifica se a expressao esta sintaticamente correcta
+#   3. to_rpn   -> reordena os tokens para RPN usando o algoritmo
+#                  Shunting-yard (as operacoes ficam na ordem de execucao)
+#   Depois, percorre a RPN com uma PILHA: numeros sao empurrados; operadores
+#   retiram operandos da pilha, geram/executam o programa URM e empurram o
+#   resultado de volta.
+#
+# ESTRUTURA DE DADOS usada na avaliacao:
+#   * stack (lista Python) -> pilha de operandos/resultados intermédios; o topo
+#     e o ultimo elemento (pop remove o mais recente).
+# ============================================================================
+
 # Avaliador de expressoes aritmeticas que gera codigo URM para cada operacao
 class ExpressionEvaluator:
 
     # Precedencia dos operadores (maior = avalia primeiro)
-    PRECEDENCE = {'+': 1, '-': 1, '×': 2, '÷': 2, '^': 3}
+    PRECEDENCE = {'+': 1, '-': 1, '×': 2, '/': 2, '^': 3}
     # Associatividade esquerda (True) ou direita (False)
-    LEFT_ASSOC = {'+': True, '-': True, '×': True, '÷': True, '^': False}
+    #   * Esquerda:  2-3-4 = (2-3)-4   -> desempata-se movendo o operador da pilha
+    #   * Direita:   2^3^4 = 2^(3^4)   -> mantem-se o operador na pilha
+    LEFT_ASSOC = {'+': True, '-': True, '×': True, '/': True, '^': False}
 
     @staticmethod
     def tokenize(expr: str):
-        # Converte * para × e separa a expressao em tokens
+        # CONCEITO: tokenizacao (analise lexica).
+        # Parte a expressao em unidades minimas ("tokens") reconheciveis:
+        # numeros inteiros (\d+) ou um caracter de operador. O '*' e convertido
+        # em '×' para uniformizar com os geradores de programas.
         expr = expr.replace('*', '×')
-        pattern = r'\d+|[+\-×÷^()!]'
+        pattern = r'\d+|[+\-×/^()!]'
         return re.findall(pattern, expr)
 
     @staticmethod
     def validate(expr: str):
-        # Valida sintaxe da expressao: caracteres, parenteses e ordem dos tokens
+        # CONCEITO: validacao sintactica (analise da estrutura da expressao).
+        # Verifica, por camadas:
+        #   1. caracteres permitidos (numeros e operadores validos);
+        #   2. parenteses balanceados (contador parens sobe/desce);
+        #   3. ordem dos tokens com uma MAQUINA DE ESTADOS de 2 estados:
+        #      expect_number (True -> espera-se numero/'(' ) e o inverso.
+        #      Em cada posicao so sao aceites certos tokens; qualquer token
+        #      "fora de lugar" (ex: operador apos operador) e rejeitado.
         if not expr.strip():
             raise ValueError("Expressão vazia")
 
-        invalid = re.findall(r'[^\d+\-×÷^()!\s*]', expr)
+        invalid = re.findall(r'[^\d+\-×/^()!\s*]', expr)
         if invalid:
             raise ValueError(f"Carácter(es) inválido(s): {', '.join(repr(c) for c in set(invalid))}")
 
@@ -45,7 +81,7 @@ class ExpressionEvaluator:
         expect_number = True
         for t in tokens:
             is_num = re.match(r'\d+', t)
-            is_op = t in '+-×÷^'
+            is_op = t in '+-×/^'
             is_paren_open = t == '('
             is_paren_close = t == ')'
             is_fact = t == '!'
@@ -78,7 +114,15 @@ class ExpressionEvaluator:
 
     @staticmethod
     def to_rpn(tokens):
-        # Algoritmo Shunting-yard: converte expressao infixa para RPN (notacao polaca inversa)
+        # CONCEITO: algoritmo Shunting-yard (Dijkstra).
+        # Converte a expressao infixa (ordem normal de leitura) para RPN
+        # (notacao polaca inversa), em que os operadores aparecem DEPOIS dos
+        # operandos, exactamente na ordem em que devem ser executados.
+        # ESTRUTURAS DE DADOS: duas pilhas/lista:
+        #   * output -> sequencia RPN final (operandos e operadores por ordem)
+        #   * ops    -> pilha de operadores/parênteses a aguardar saida
+        # Regra: so se desempilha um operador quando o novo tem MENOR (ou
+        # igual, se associativo a esquerda) precedencia, respeitando parenteses.
         output = []
         ops = []
         for token in tokens:
@@ -106,7 +150,16 @@ class ExpressionEvaluator:
 
     @staticmethod
     def _generate_and_run(machine, op_log, a: int, op: str, b: int) -> int:
-        # Gera programa URM para operacao binaria, carrega na maquina e executa
+        # CONCEITO: cada operacao binaria e resolvida por um programa URM.
+        # Passos:
+        #   1. gera o programa URM adequado (somador, multiplicador, ...);
+        #   2. carrega-o na maquina e define os registos iniciais com os
+        #      operandos (reg_map associa a operacao aos registos correctos);
+        #   3. executa ate parar e le o resultado em R1 (convencao URM);
+        #   4. guarda o programa/registos para a interface (ultimo run) e
+        #      faz reset para a maquina ficar pronta para a proxima operacao.
+        # Nota: a subtracção/divisao usam R1 e R2 como operandos, as restantes
+        # usam R2 e R3 — daí a tabela reg_map.
         n = 2
         program = URMGenerator.generate(op, n)
         if not program:
@@ -124,7 +177,7 @@ class ExpressionEvaluator:
             "+": {0: 2, 1: 3},
             "×": {0: 2, 1: 3},
             "-": {0: 1, 1: 2},
-            "÷": {0: 1, 1: 2},
+            "/": {0: 1, 1: 2},
             "^": {0: 2, 1: 3},
         }
         mapping = reg_map.get(op, {0: 2, 1: 3})
@@ -148,7 +201,8 @@ class ExpressionEvaluator:
 
     @staticmethod
     def _generate_and_run_factorial(machine, op_log, a: int) -> int:
-        # Gera programa URM para factorial e executa na maquina
+        # CONCEITO: variante do _generate_and_run para o fatorial (operacao
+        # UNARIA): so recebe um operando, colocado em R1 (entrada do gerador).
         program = URMGenerator.generate("!", 1)
         if not program:
             return 0
@@ -181,7 +235,14 @@ class ExpressionEvaluator:
 
     @staticmethod
     def evaluate(expr: str, machine, log_func=print):
-        # Avalia uma expressao aritmetica usando geracao de codigo URM para cada sub-operacao
+        # CONCEITO: avaliador orientado a RPN com execucao URM por sub-operacao.
+        # Percorre a sequencia RPN usando uma PILHA:
+        #   * numero -> PUSH para a pilha;
+        #   * '!'    -> POP de 1 operando, executa o programa fatorial,
+        #               PUSH do resultado;
+        #   * operador binario -> POP de 2 operandos (b=topo, a=seguinte),
+        #               executa o programa URM correspondente, PUSH do resultado.
+        # No fim, o topo da pilha e o RESULTADO FINAL da expressao.
         log_func(f"Expressão original: {expr}")
 
         ExpressionEvaluator.validate(expr)

@@ -636,7 +636,7 @@ class MainWindow(QMainWindow):
         op_row.setSpacing(10)
         op_row.addWidget(QLabel("Operacao:"))
         self.calc_op = QComboBox()
-        self.calc_op.addItems(["+", "×", "-", "÷", "^", "!", "fibonacci", "raiz", "par"])
+        self.calc_op.addItems(["+", "×", "-", "/", "^", "!", "fibonacci", "raiz", "par"])
         self.calc_op.setMinimumWidth(70)
         self.calc_op.setStyleSheet("font-size: 16px; font-weight: bold; padding: 4px;")
         op_row.addWidget(self.calc_op)
@@ -817,7 +817,7 @@ class MainWindow(QMainWindow):
             "+": lambda i: i + 2,
             "×": lambda i: i + 2,
             "-": lambda i: i + 1,
-            "÷": lambda i: i + 1,
+            "": lambda i: i + 1,
             "^": lambda i: i + 2,
             "!": lambda i: 1,
             "fibonacci": lambda i: 1,
