@@ -85,10 +85,12 @@ class MainWindow(QMainWindow):
         layout.insertWidget(idx, self.editor, 1)
 
     def _get_program_max_register(self) -> int:
-        # Descobre o maior indice de registo usado nas instrucoes carregadas
+        # Descobre o maior indice de registo usado nas instrucoes carregadas.
+        # Em J(m,n,q) apenas m e n sao registos; q e o alvo do salto (linha).
         max_reg = 0
         for op, args in getattr(self.machine, 'instructions', []):
-            for a in args:
+            regs = args[:2] if op == 'J' else args
+            for a in regs:
                 if a > max_reg:
                     max_reg = a
         return max_reg
@@ -350,6 +352,8 @@ class MainWindow(QMainWindow):
         # Inicia execucao automatica continua com temporizador
         if self.auto_running:
             return
+        if self._op_dirty:
+            self._generate_from_operation()
         if not self._load_current_program():
             return
 
@@ -405,6 +409,8 @@ class MainWindow(QMainWindow):
         # Executa uma instrucao (passo-a-passo)
         if self.auto_running:
             return
+        if self._op_dirty:
+            self._generate_from_operation()
         if self.machine.halted and self.machine.step_count > 0:
             if not self._load_current_program():
                 return
@@ -650,6 +656,7 @@ class MainWindow(QMainWindow):
         group_layout.addWidget(self.calc_inputs_group)
 
         self.calc_inputs = []
+        self._op_dirty = False
         self._rebuild_calc_inputs()
 
         gen_row = QHBoxLayout()
@@ -678,13 +685,23 @@ class MainWindow(QMainWindow):
     def _connect_calculator(self):
         # Liga eventos da calculadora e do gerador de operacoes
         self.calc_op.currentIndexChanged.connect(self._on_calc_op_changed)
-        self.calc_n.valueChanged.connect(self._rebuild_calc_inputs)
+        self.calc_n.valueChanged.connect(self._on_calc_n_changed)
         self.calc_btn.clicked.connect(self._calculate)
         self.calc_expr.returnPressed.connect(self._calculate)
         self.calc_gen_btn.clicked.connect(self._generate_from_operation)
 
+    def _mark_op_dirty(self, *args):
+        # Marca que a configuracao da operacao (valores/operacao) foi alterada
+        self._op_dirty = True
+
+    def _on_calc_n_changed(self):
+        # Quando o numero de valores muda, a configuracao fica desatualizada
+        self._op_dirty = True
+        self._rebuild_calc_inputs()
+
     def _on_calc_op_changed(self):
         # Actualiza campos quando o operador da calculadora muda
+        self._op_dirty = True
         op = self.calc_op.currentText()
         dynamic_ops = URMGenerator.get_dynamic_ops()
         if op in dynamic_ops:
@@ -719,6 +736,7 @@ class MainWindow(QMainWindow):
             spin.setRange(0, 9999999)
             spin.setMinimumWidth(90)
             spin.setStyleSheet("font-size: 13px;")
+            spin.valueChanged.connect(self._mark_op_dirty)
             self.calc_inputs_layout.addWidget(lbl, row_idx * 2, col_idx * 2)
             self.calc_inputs_layout.addWidget(spin, row_idx * 2, col_idx * 2 + 1)
             self.calc_inputs.append(lbl)
@@ -837,6 +855,7 @@ class MainWindow(QMainWindow):
         self._log("--- Prima 'Executar' ou 'Passo a Passo' para executar.")
         self.statusBar().showMessage(f"   Programa URM gerado para '{op}' — prima Executar")
         self.lbl_stat_tip.setText(f"● Programa carregado — prima Executar")
+        self._op_dirty = False
 
     def _style_header(self):
         # Aplica estilo ao cabecalho, badge e labels laterais
